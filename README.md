@@ -43,3 +43,10 @@ pnpm changeset      # describe a change (creates a changeset file)
 
 Merging the changeset to `main` opens a "Version Packages" PR; merging that PR
 publishes the changed packages to npm via OIDC trusted publishing.
+
+That PR and the weekly cost-refresh PR are opened by workflows. GitHub holds CI
+on PRs opened with `GITHUB_TOKEN` until a maintainer approves the run, so both
+workflows switch to a GitHub App token when one is configured: an App installed
+on this repository with **Contents** and **Pull requests** read & write, its
+Client ID in the Actions variable `APP_CLIENT_ID` and a private key in the
+Actions secret `APP_PRIVATE_KEY`. Without them, approve the run from the PR.
