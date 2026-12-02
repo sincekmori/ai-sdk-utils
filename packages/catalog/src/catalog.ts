@@ -10,7 +10,14 @@ import { createDirectRuntime, createGatewayRuntime, type ProviderRuntime } from 
 import { parseRoleRef, vendorBlockOf } from "./invariants.ts";
 import { type Config, ConfigSchema, type ModelKey, type Provider } from "./schema.ts";
 import { mergeSettings, withSettings } from "./settings.ts";
-import type { Catalog, CatalogOptions, ModelEntry, ProviderOverride, RoleEntry } from "./types.ts";
+import type {
+	Catalog,
+	CatalogOptions,
+	ModelEntry,
+	ProviderOverride,
+	RoleEntry,
+	RoleMeta,
+} from "./types.ts";
 import { isVendor } from "./vendors.ts";
 
 /**
@@ -180,14 +187,14 @@ export function createCatalog<const Role extends string = string>(
 		meta,
 		roles,
 		model,
-		modelForRole(role) {
+		modelForRole(role): LanguageModel {
 			const entry: RoleEntry | undefined = roles[role];
 			if (entry === undefined) {
 				throw new Error(`Unknown role "${role}".`);
 			}
 			return model(entry.key);
 		},
-		metaForRole(role) {
+		metaForRole(role): RoleMeta<Role> {
 			// RoleMeta's non-undefined branch is sound: `requiredRoles` presence
 			// was verified right after the roles were built.
 			return roles[role]?.meta;
