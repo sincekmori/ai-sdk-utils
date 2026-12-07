@@ -35,7 +35,6 @@ export const modelCosts: VendorCosts = {
 		"claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
 	},
 	openai: {
-		"chatgpt-image-latest": { input: 5, output: 10, cacheRead: 1.25 },
 		"gpt-4.1": { input: 2, output: 8, cacheRead: 0.5 },
 		"gpt-4.1-mini": { input: 0.4, output: 1.6, cacheRead: 0.1 },
 		"gpt-4o": { input: 2.5, output: 10, cacheRead: 1.25 },
@@ -73,7 +72,6 @@ export const modelCosts: VendorCosts = {
 		"gpt-6.2-sol-healthcare": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
 		"gpt-daybreak-blue-latest": { input: 5, output: 30, cacheRead: 0.5, cacheWrite: 6.25 },
 		"gpt-daybreak-red-latest": { input: 12.5, output: 75, cacheRead: 1.25, cacheWrite: 15.625 },
-		"gpt-image-1.5": { input: 5, output: 10, cacheRead: 1.25 },
 		o3: { input: 2, output: 8, cacheRead: 0.5 },
 		"o3-pro": { input: 20, output: 80 },
 		"text-embedding-3-large": { input: 0.13, output: 0 },
@@ -103,6 +101,7 @@ export const modelCosts: VendorCosts = {
 		"voxtral-small-latest": { input: 0.1, output: 0.3 },
 		"zai-glm-5-3": { input: 1.4, output: 4.4, cacheRead: 0.14 },
 		"zai-glm-5-3-flash": { input: 0.15, output: 0.5, cacheRead: 0.03 },
+		"zai-glm-5-4": { input: 1.4, output: 4.4, cacheRead: 0.14 },
 	},
 	cohere: {
 		"c4ai-aya-expanse-32b": { input: 0.5, output: 1.5 },
