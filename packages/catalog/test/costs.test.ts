@@ -18,6 +18,7 @@ describe("embedded models.dev costs", () => {
 			providers: [{ id: "anthropic", models: [{ id: "claude-sonnet-5-5" }] }],
 			roles: {},
 		});
+
 		expect(modelCosts.anthropic?.["claude-sonnet-5-5"]).toBeDefined();
 		expect(catalog.meta.get("anthropic:claude-sonnet-5-5")?.cost).toStrictEqual(
 			modelCosts.anthropic?.["claude-sonnet-5-5"],
@@ -29,6 +30,7 @@ describe("embedded models.dev costs", () => {
 			providers: [{ id: "my-proxy", vendor: "openai", models: [{ id: "gpt-6-astra" }] }],
 			roles: {},
 		});
+
 		expect(catalog.meta.get("my-proxy:gpt-6-astra")?.cost).toStrictEqual(
 			modelCosts.openai?.["gpt-6-astra"],
 		);
@@ -40,6 +42,7 @@ describe("embedded models.dev costs", () => {
 			providers: [{ id: "anthropic", models: [{ id: "claude-sonnet-5-5", cost }] }],
 			roles: {},
 		});
+
 		expect(catalog.meta.get("anthropic:claude-sonnet-5-5")?.cost).toStrictEqual(cost);
 	});
 
@@ -48,6 +51,7 @@ describe("embedded models.dev costs", () => {
 			providers: [{ id: "anthropic", models: [{ id: "claude-imaginary-9" }] }],
 			roles: {},
 		});
+
 		expect(catalog.meta.get("anthropic:claude-imaginary-9")?.cost).toBeUndefined();
 	});
 
@@ -59,6 +63,7 @@ describe("embedded models.dev costs", () => {
 			},
 			{ providers: { ollama: { resolve: () => ({}) as unknown as LanguageModel } } },
 		);
+
 		expect(catalog.meta.get("ollama:gpt-6-astra")?.cost).toBeUndefined();
 	});
 
@@ -73,6 +78,7 @@ describe("embedded models.dev costs", () => {
 			],
 			roles: {},
 		});
+
 		expect(catalog.meta.get("local:gpt-6-astra")?.cost).toBeUndefined();
 	});
 
@@ -90,6 +96,7 @@ describe("embedded models.dev costs", () => {
 			],
 			roles: {},
 		});
+
 		expect(catalog.meta.get("acme:claude-sonnet-5-5")?.cost).toStrictEqual(
 			modelCosts.anthropic?.["claude-sonnet-5-5"],
 		);
@@ -97,10 +104,12 @@ describe("embedded models.dev costs", () => {
 
 	it("snapshot sanity: bundled vendors only, every sheet a valid ModelCost", () => {
 		expect(Object.keys(modelCosts).length).toBeGreaterThan(0);
+
 		for (const [vendor, sheets] of Object.entries(modelCosts)) {
 			expect(VendorSchema.options).toContain(vendor);
 			expect(vendor).not.toBe("openai-compatible");
 			expect(Object.keys(sheets).length).toBeGreaterThan(0);
+
 			for (const sheet of Object.values(sheets)) {
 				expect(() => ModelCostSchema.parse(sheet)).not.toThrow();
 			}

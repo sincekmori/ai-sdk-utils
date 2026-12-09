@@ -47,16 +47,19 @@ const sampleMessages = [
 describe("createLocalFetch", () => {
 	it("returns a function", () => {
 		const fetch = createLocalFetch({ streamTextOptions: { model: mockModel } });
+
 		expect(fetch).toBeTypeOf("function");
 	});
 
 	it("throws when init.body is missing", async () => {
 		const fetch = createLocalFetch({ streamTextOptions: { model: mockModel } });
+
 		await expect(fetch("http://localhost/api/chat", {})).rejects.toThrow("[ai-sdk-local-fetch]");
 	});
 
 	it("throws when init.body is not a string", async () => {
 		const fetch = createLocalFetch({ streamTextOptions: { model: mockModel } });
+
 		await expect(
 			fetch("http://localhost/api/chat", { method: "POST", body: new Blob() }),
 		).rejects.toThrow("[ai-sdk-local-fetch]");
@@ -65,6 +68,7 @@ describe("createLocalFetch", () => {
 	it("returns a Response for valid messages", async () => {
 		const fetch = createLocalFetch({ streamTextOptions: { model: mockModel } });
 		const response = await fetch("http://localhost/api/chat", makeInit(sampleMessages));
+
 		expect(response).toBeInstanceOf(Response);
 	});
 
@@ -75,6 +79,7 @@ describe("createLocalFetch", () => {
 			"https://any-url-is-ignored.example.com",
 			makeInit(sampleMessages),
 		);
+
 		expect(response.ok).toBe(true);
 	});
 });

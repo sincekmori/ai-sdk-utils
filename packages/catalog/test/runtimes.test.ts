@@ -17,6 +17,7 @@ describe("createCatalog with a direct vendor", () => {
 		});
 		const catalog = createCatalog(cfg);
 		const model = catalog.modelForRole("chat") as unknown as { modelId: string };
+
 		expect(model.modelId).toBe("gpt-6-luna");
 	});
 
@@ -33,6 +34,7 @@ describe("createCatalog with a direct vendor", () => {
 		});
 		const catalog = createCatalog(cfg);
 		const model = catalog.modelForRole("chat") as unknown as { modelId: string };
+
 		expect(model.modelId).toBe("claude-opus-5-5");
 	});
 
@@ -43,6 +45,7 @@ describe("createCatalog with a direct vendor", () => {
 		});
 		const catalog = createCatalog(cfg);
 		const model = catalog.modelForRole("chat") as unknown as { modelId: string };
+
 		expect(model.modelId).toBe("claude-opus-5-5");
 	});
 
@@ -53,6 +56,7 @@ describe("createCatalog with a direct vendor", () => {
 		});
 		const catalog = createCatalog(cfg);
 		const openai = catalog.provider<{ languageModel: unknown }>("openai:gpt-6-luna");
+
 		expect(openai?.languageModel).toBeTypeOf("function");
 	});
 });
@@ -76,6 +80,7 @@ describe("createCatalog with a gateway provider", () => {
 	it("indexes gateway metadata (backend, slug)", () => {
 		const catalog = createCatalog(gatewayConfig);
 		const meta = catalog.meta.get("acme:claude-sonnet-5-5");
+
 		expect(meta?.backend).toBe("anthropic");
 		expect(meta?.slug).toBe("sonnet");
 	});
@@ -83,6 +88,7 @@ describe("createCatalog with a gateway provider", () => {
 	it("routes a gateway model to a real handle without a resolve override", () => {
 		const catalog = createCatalog(gatewayConfig);
 		const model = catalog.modelForRole("chat") as unknown as { modelId: string };
+
 		expect(model.modelId).toBe("claude-sonnet-5-5");
 	});
 
@@ -114,6 +120,7 @@ describe("createCatalog with a gateway provider", () => {
 		const catalog = createCatalog(cfg);
 		const providerOf = (key: `${string}:${string}`): string =>
 			(catalog.model(key) as unknown as { provider: string }).provider;
+
 		expect(providerOf("gw:claude")).toMatch(/anthropic/u);
 		expect(providerOf("gw:claude-fallback")).toMatch(/anthropic/u);
 		expect(providerOf("gw:gpt")).toMatch(/openai/u);
@@ -141,6 +148,7 @@ describe("createCatalog with a gateway provider", () => {
 			roles: {},
 		});
 		const model = catalog.model("gw:grok-4.7") as unknown as { provider: string };
+
 		expect(model.provider).toBe("xai.responses");
 		expect(() => catalog.model("gw:grok-4.7-chat")).toThrow(/api "chat" is not available/u);
 	});
@@ -148,6 +156,7 @@ describe("createCatalog with a gateway provider", () => {
 	it("exposes the backend's provider instance via provider(key)", () => {
 		const catalog = createCatalog(gatewayConfig);
 		const anthropic = catalog.provider<{ languageModel: unknown }>("acme:claude-sonnet-5-5");
+
 		// The underlying @ai-sdk/anthropic instance, for provider-native features.
 		expect(anthropic?.languageModel).toBeTypeOf("function");
 	});

@@ -67,7 +67,9 @@ describe("config headers and query on the wire", () => {
 		expect(calls[0]?.url).toBe(
 			"https://gateway.example.com/v1/anthropic/sonnet/messages?api-version=2026-01-01",
 		);
+
 		const headers = calls[0]?.headers;
+
 		expect({
 			authorization: headers?.get("authorization"), // {apiKey} substituted
 			teamId: headers?.get("x-team-id"), // backend overrides gateway
