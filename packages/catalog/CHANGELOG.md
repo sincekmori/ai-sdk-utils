@@ -1,5 +1,11 @@
 # ai-sdk-catalog
 
+## 0.14.6
+
+### Patch Changes
+
+- 86fc650: chore(catalog): refresh the embedded models.dev cost snapshot
+
 ## 0.14.5
 
 ### Patch Changes
