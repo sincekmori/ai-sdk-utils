@@ -14,15 +14,19 @@ describe("resolveApiKey", () => {
 
 	it("reads an envVarName reference from the environment", () => {
 		vi.stubEnv("ACME_API_KEY", "sk-from-env");
+
 		expect(resolveApiKey({ envVarName: "ACME_API_KEY" }, DESCRIPTION)).toBe("sk-from-env");
+
 		vi.unstubAllEnvs();
 	});
 
 	it("falls back to defaultEnvVarName when the config sets no key", () => {
 		vi.stubEnv("AI_GATEWAY_API_KEY", "sk-default");
+
 		expect(
 			resolveApiKey(undefined, { defaultEnvVarName: "AI_GATEWAY_API_KEY", ...DESCRIPTION }),
 		).toBe("sk-default");
+
 		vi.unstubAllEnvs();
 	});
 
@@ -61,23 +65,27 @@ describe("resolveHeaders", () => {
 
 	it("reads an envVarName value from the environment, verbatim", () => {
 		vi.stubEnv("APIM_SUBSCRIPTION_KEY", "sekrit");
+
 		expect(
 			resolveHeaders(
 				{ "Ocp-Apim-Subscription-Key": { envVarName: "APIM_SUBSCRIPTION_KEY" } },
 				DESCRIPTION,
 			),
 		).toStrictEqual({ "Ocp-Apim-Subscription-Key": "sekrit" });
+
 		vi.unstubAllEnvs();
 	});
 
 	it("does not substitute {apiKey} inside an env-var value (secrets are opaque)", () => {
 		vi.stubEnv("RAW_HEADER", "literal {apiKey}");
+
 		expect(
 			resolveHeaders(
 				{ "x-raw": { envVarName: "RAW_HEADER" } },
 				{ apiKey: "sk-123", ...DESCRIPTION },
 			),
 		).toStrictEqual({ "x-raw": "literal {apiKey}" });
+
 		vi.unstubAllEnvs();
 	});
 

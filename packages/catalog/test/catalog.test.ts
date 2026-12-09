@@ -47,6 +47,7 @@ const fakeOverrides = (
 describe("createCatalog", () => {
 	it("indexes every model by its provider:model key with metadata intact", () => {
 		const catalog = createCatalog(config, { providers: fakeOverrides() });
+
 		expect([...catalog.meta.keys()].toSorted()).toStrictEqual([
 			"anthropic:claude-sonnet-5-5",
 			"ollama:qwen3.8:27b",
@@ -54,6 +55,7 @@ describe("createCatalog", () => {
 		]);
 
 		const mini = catalog.meta.get("openai:gpt-6-luna");
+
 		expect(mini?.settings).toStrictEqual({ temperature: 0.7, maxOutputTokens: 128_000 });
 		expect(mini?.provider).toBe("openai");
 	});
@@ -61,6 +63,7 @@ describe("createCatalog", () => {
 	it("modelForRole returns a handle and throws on an unknown role", () => {
 		const catalog = createCatalog(config, { providers: fakeOverrides() });
 		const model = catalog.modelForRole("chat") as unknown as { provider: string; modelId: string };
+
 		expect(model.provider).toBe("anthropic");
 		expect(model.modelId).toBe("claude-sonnet-5-5");
 		expect(() => catalog.modelForRole("nope")).toThrow(/Unknown role/u);
@@ -68,6 +71,7 @@ describe("createCatalog", () => {
 
 	it("metaForRole returns the role's metadata", () => {
 		const catalog = createCatalog(config, { providers: fakeOverrides() });
+
 		expect(catalog.metaForRole("summarize")?.key).toBe("openai:gpt-6-luna");
 		expect(catalog.metaForRole("summarize")?.provider).toBe("openai");
 		expect(catalog.metaForRole("nope")).toBeUndefined();
@@ -121,6 +125,7 @@ describe("createCatalog", () => {
 
 		const first = catalog.model("openai:gpt-6-luna");
 		const second = catalog.model("openai:gpt-6-luna");
+
 		expect(second).toBe(first);
 		expect(calls).toBe(1); // resolver invoked once, not per access
 	});
@@ -184,6 +189,7 @@ describe("createCatalog", () => {
 	it("model(key) resolves an explicit address, including ids with colons", () => {
 		const catalog = createCatalog(config, { providers: fakeOverrides() });
 		const model = catalog.model("ollama:qwen3.8:27b") as unknown as { modelId: string };
+
 		expect(model.modelId).toBe("qwen3.8:27b");
 		expect(() => catalog.model("openai:nope")).toThrow(/Unknown model/u);
 	});
@@ -194,9 +200,12 @@ describe("createCatalog", () => {
 			roles: { local: "ollama:qwen3.8:27b" },
 		});
 		const catalog = createCatalog(shorthand, { providers: fakeOverrides() });
+
 		expect(catalog.roles.local?.key).toBe("ollama:qwen3.8:27b");
 		expect(catalog.metaForRole("local")?.id).toBe("qwen3.8:27b");
+
 		const model = catalog.modelForRole("local") as unknown as { modelId: string };
+
 		expect(model.modelId).toBe("qwen3.8:27b");
 	});
 
@@ -205,6 +214,7 @@ describe("createCatalog", () => {
 			providers: [{ id: "ollama", models: [{ id: "qwen3.8:27b" }] }],
 			roles: { local: { provider: "ollama", model: "qwen3.8:27b" } },
 		});
+
 		expect(() => createCatalog(cfg)).toThrow(/not a built-in vendor/u);
 	});
 
@@ -213,6 +223,7 @@ describe("createCatalog", () => {
 			providers: [{ id: "openai", models: [{ id: "gpt-6-astra" }] }],
 			roles: { chat: { provider: "openai", model: "gpt-6-astra" } },
 		});
+
 		expect(catalog.metaForRole("chat")?.id).toBe("gpt-6-astra");
 		expect(() => createCatalog({ providers: [], roles: {} })).toThrow(/✖/u);
 	});
@@ -233,10 +244,13 @@ describe("requiredRoles", () => {
 			providers: fakeOverrides(),
 			requiredRoles: ["chat", "local"],
 		});
+
 		// metaForRole drops `undefined` for declared roles: no `?.` needed here.
 		expect(catalog.metaForRole("chat").key).toBe("anthropic:claude-sonnet-5-5");
 		expect(catalog.roles.local.key).toBe("ollama:qwen3.8:27b");
+
 		const model = catalog.modelForRole("local") as unknown as { modelId: string };
+
 		expect(model.modelId).toBe("qwen3.8:27b");
 	});
 
@@ -245,6 +259,7 @@ describe("requiredRoles", () => {
 			providers: fakeOverrides(),
 			requiredRoles: ["chat"],
 		});
+
 		// @ts-expect-error -- a typo is not a declared role
 		expect(() => catalog.modelForRole("chatt")).toThrow(/Unknown role/u);
 	});
@@ -253,6 +268,7 @@ describe("requiredRoles", () => {
 describe("catalog.provider(key)", () => {
 	it("returns undefined for a resolver-backed provider and for an unknown key", () => {
 		const catalog = createCatalog(config, { providers: fakeOverrides() });
+
 		expect(catalog.provider("ollama:qwen3.8:27b")).toBeUndefined();
 		expect(catalog.provider("openai:nope")).toBeUndefined();
 	});

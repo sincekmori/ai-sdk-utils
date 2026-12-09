@@ -39,6 +39,7 @@ describe("openai-compatible options", () => {
 		const model = catalog.model("local:some-model") as unknown as {
 			supportsStructuredOutputs: boolean;
 		};
+
 		expect(model.supportsStructuredOutputs).toBe(true);
 	});
 
@@ -47,6 +48,7 @@ describe("openai-compatible options", () => {
 		const model = catalog.model("local:some-model") as unknown as {
 			supportsStructuredOutputs: boolean;
 		};
+
 		expect(model.supportsStructuredOutputs).toBe(false);
 	});
 
@@ -58,6 +60,7 @@ describe("openai-compatible options", () => {
 		const model = catalog.model("local:some-model") as unknown as {
 			doStream(options: unknown): Promise<unknown>;
 		};
+
 		await expect(
 			model.doStream({ prompt: [{ role: "user", content: [{ type: "text", text: "hi" }] }] }),
 		).rejects.toThrow();
@@ -89,6 +92,7 @@ describe("openai-compatible options", () => {
 		const model = catalog.model("acme:some-model") as unknown as {
 			supportsStructuredOutputs: boolean;
 		};
+
 		expect(model.supportsStructuredOutputs).toBe(true);
 	});
 
