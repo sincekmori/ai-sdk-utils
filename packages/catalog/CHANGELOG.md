@@ -1,5 +1,11 @@
 # ai-sdk-catalog
 
+## 0.14.8
+
+### Patch Changes
+
+- cb7545c: chore(catalog): refresh the embedded models.dev cost snapshot
+
 ## 0.14.7
 
 ### Patch Changes
