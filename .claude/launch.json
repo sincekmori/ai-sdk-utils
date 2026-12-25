@@ -6,6 +6,18 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "docs", "dev"],
       "port": 4321
+    },
+    {
+      "name": "catalog-settings-example",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "ai-sdk-catalog-settings-example", "dev"],
+      "port": 5183
+    },
+    {
+      "name": "catalog-settings-mock",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "ai-sdk-catalog-settings-example", "mock"],
+      "port": 8787
     }
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"],
+    // The packages of this repository are read from their source, as vite.config.ts does.
+    "paths": {
+      "ai-sdk-catalog-settings": ["../../src/index.ts"],
+      "ai-sdk-catalog-settings/tauri": ["../../src/tauri.ts"],
+      "ai-sdk-catalog": ["../../../catalog/src/index.ts"],
+      "ai-sdk-ping": ["../../../ping/src/index.ts"]
+    }
+  },
+  "include": ["src", "mock", "scripts", "*.config.ts"]
+}

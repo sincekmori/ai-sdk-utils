@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    // The sibling packages are read from their source, so a type check needs no build first.
+    "paths": {
+      "ai-sdk-catalog": ["../catalog/src/index.ts"],
+      "ai-sdk-ping": ["../ping/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "*.config.ts"]
+}

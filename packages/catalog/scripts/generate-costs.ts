@@ -1,115 +1,141 @@
+// Copyright 2026 Shinsuke Mori
+// SPDX-License-Identifier: Apache-2.0
+
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import * as z from "zod";
+import type { ModelCosts } from "../src/costs.ts";
+import type { ModelCost } from "../src/schema.ts";
 
-import { type ModelCost, ModelCostSchema, VendorSchema } from "../src/schema.ts";
-
-// Emits src/costs.gen.ts: a snapshot of models.dev price sheets for the bundled
-// vendors, so a model whose config omits `cost` still surfaces a price sheet
-// through `meta`/`metaForRole` (see src/costs.ts). models.dev provider ids
-// match the {@link VendorSchema} enum 1:1; `openai-compatible` is skipped because it
-// names a protocol, not an upstream with a price list. Regenerate to refresh
-// the prices (git history of the generated file tells you how stale it is):
+// Writes src/costs.json: the models.dev price sheets of the language models of
+// the vendors listed below, each vendor's newest first, so a model whose config
+// states no `cost` still has one in `describe`, and a program that offers a
+// vendor's models has them in the order a person looks for them.
+// Refresh the prices with
 //
-//   pnpm generate-costs && pnpm format
+//   pnpm generate-costs
 //
-// Every snapshotted price passes `ModelCostSchema`, so a models.dev unit
-// mix-up (or a price above the sanity cap) fails the generation instead of
-// shipping.
+// The file is data, the same for every language: a catalog in another language
+// can copy it from this repository instead of asking models.dev itself.
+//
+// Nothing is imported at run time but Node's own modules (the two type imports
+// are erased), so the weekly workflow runs this on a bare checkout. What a
+// price may be is `ModelCostSchema`'s to say: the tests hold the written file
+// to it, so a models.dev unit mix-up fails CI instead of shipping.
 
 const API_URL = "https://models.dev/api.json";
 
-/** Vendors with a models.dev price list (all but `openai-compatible`). */
-const vendors = VendorSchema.options.filter((v) => v !== "openai-compatible");
+/**
+ * The vendors whose sheets ship, by the provider id models.dev gives each. A
+ * model of any other vendor has a price only when its config states one. To
+ * price another vendor out of the box, add its id here: the table is part of
+ * every bundle, so it holds a chosen few rather than all of models.dev.
+ */
+const vendors = [
+	"anthropic",
+	"openai",
+	"mistral",
+	"cohere",
+	"groq",
+	"xai",
+	"deepseek",
+	"perplexity",
+	"google",
+] as const;
 
-// The slice of the models.dev dump this generator reads.
-const ModelsDevCostSchema = z.looseObject({
-	input: z.number().optional(),
-	output: z.number().optional(),
-	cache_read: z.number().optional(),
-	cache_write: z.number().optional(),
-});
-const ModelsDevModalitiesSchema = z.looseObject({ output: z.array(z.string()).optional() });
-const ModelsDevModelSchema = z.looseObject({
-	cost: ModelsDevCostSchema.optional(),
-	modalities: ModelsDevModalitiesSchema.optional(),
-});
-const ModelsDevProviderSchema = z.looseObject({
-	models: z.record(z.string(), ModelsDevModelSchema),
-});
-const ModelsDevApiSchema = z.record(z.string(), ModelsDevProviderSchema);
-type ModelsDevProvider = z.infer<typeof ModelsDevProviderSchema>;
+/** models.dev's name for each price, and the name it has in a config's `cost`. */
+const buckets = [
+	["input", "input"],
+	["output", "output"],
+	["cache_read", "cacheRead"],
+	["cache_write", "cacheWrite"],
+] as const;
 
-const buckets = ["input", "output", "cacheRead", "cacheWrite"] as const;
+const isTable = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Renders one model's sheet as a single TS object literal line. */
-function renderCost(cost: ModelCost): string {
-	const fields = buckets
-		.filter((bucket) => cost[bucket] !== undefined)
-		.map((bucket) => `${bucket}: ${String(cost[bucket])}`);
-	return `{ ${fields.join(", ")} }`;
+/**
+ * Whether models.dev lists a model as a language model: one it gives no other
+ * `type` (embedding, image, speech, realtime), and whose output is text and
+ * nothing else. The sheets are priced per token of a language model, and what
+ * the table holds is what a role of an app can be given.
+ */
+function isLanguageModel(model: Record<string, unknown>): boolean {
+	const outputs = isTable(model.modalities) ? model.modalities.output : undefined;
+	return model.type === undefined && Array.isArray(outputs) && outputs.join(",") === "text";
+}
+
+/** One model's sheet. Undefined for a model without a price, and for one that is no language model. */
+function sheetOf(id: string, model: unknown): ModelCost | undefined {
+	if (!isTable(model) || !isTable(model.cost) || !isLanguageModel(model)) {
+		return undefined;
+	}
+	const sheet: ModelCost = {};
+	for (const [theirs, ours] of buckets) {
+		const price = model.cost[theirs];
+		if (price !== undefined) {
+			if (typeof price !== "number") {
+				throw new TypeError(`models.dev: the "${theirs}" price of "${id}" is not a number.`);
+			}
+			sheet[ours] = price;
+		}
+	}
+	return Object.keys(sheet).length > 0 ? sheet : undefined;
+}
+
+/** The day models.dev says a model came out, as `YYYY-MM-DD`. Empty when it says none. */
+const releasedOn = (model: unknown): string =>
+	isTable(model) && typeof model.release_date === "string" ? model.release_date : "";
+
+/**
+ * One vendor's sheets in a models.dev dump, the newest model first. Models of
+ * one day stand with the shorter id first, which puts a model before its
+ * variants (`-mini`, `-healthcare`), and then by id. A model with no day comes
+ * last.
+ */
+function sheetsOf(provider: unknown): Record<string, ModelCost> {
+	const models = isTable(provider) && isTable(provider.models) ? provider.models : {};
+	const newestFirst = Object.keys(models).toSorted(
+		(one, other) =>
+			releasedOn(models[other]).localeCompare(releasedOn(models[one])) ||
+			one.length - other.length ||
+			one.localeCompare(other),
+	);
+	const sheets: Record<string, ModelCost> = {};
+	for (const id of newestFirst) {
+		const sheet = sheetOf(id, models[id]);
+		if (sheet !== undefined) {
+			sheets[id] = sheet;
+		}
+	}
+	return sheets;
 }
 
 /**
- * Renders one vendor's sheets, one line per model, sorted by model id. Models
- * that don't output text (image generation, TTS, video) are skipped — the
- * catalog hands out language models, so their sheets would be dead weight.
+ * The price sheets in a models.dev dump, for the vendors given by id.
+ *
+ * What is asked for and nowhere to be found stops the build: a vendor's priced
+ * models, or a kind of price. Nobody reads a refresh before it is merged, so a
+ * table with such a hole in it (models.dev renamed a field, say) would ship as
+ * it is.
  */
-function renderVendor(provider: ModelsDevProvider): string[] {
-	const entries: string[] = [];
-	for (const id of Object.keys(provider.models).toSorted()) {
-		const model = provider.models[id];
-		const cost = model?.cost;
-		if (cost && model.modalities?.output?.includes("text") === true) {
-			const sheet = ModelCostSchema.parse({
-				input: cost.input,
-				output: cost.output,
-				cacheRead: cost.cache_read,
-				cacheWrite: cost.cache_write,
-			});
-			if (buckets.some((bucket) => sheet[bucket] !== undefined)) {
-				entries.push(`\t\t"${id}": ${renderCost(sheet)},`);
-			}
+function buildCosts(api: unknown, ids: readonly string[] = vendors): ModelCosts {
+	const dump = isTable(api) ? api : {};
+	const costs: ModelCosts = {};
+	for (const vendor of ids) {
+		const sheets = sheetsOf(dump[vendor]);
+		if (Object.keys(sheets).length === 0) {
+			throw new Error(`models.dev has no priced language model for "${vendor}".`);
 		}
+		costs[vendor] = sheets;
 	}
-	return entries;
-}
-
-/** Builds the generated module's source from the models.dev dump. */
-function buildCostsModule(api: unknown): string {
-	const data = ModelsDevApiSchema.parse(api);
-	const lines = [
-		"// Copyright 2026 Shinsuke Mori",
-		"// SPDX-License-Identifier: Apache-2.0",
-		"//",
-		"// @generated by scripts/generate-costs.ts — do not edit by hand.",
-		"// Price sheets snapshotted from https://models.dev/api.json (USD per 1M",
-		"// tokens): every bundled vendor's text-outputting models with a price",
-		"// list. Refresh:",
-		"//",
-		"//   pnpm generate-costs && pnpm format",
-		"",
-		'import type { ModelCost } from "./schema.ts";',
-		'import type { Vendor } from "./vendor-ids.ts";',
-		"",
-		"/** Price sheets per vendor, keyed by the vendor's model id. */",
-		"export type VendorCosts = Partial<Record<Vendor, Record<string, ModelCost>>>;",
-		"",
-		"/** The snapshotted models.dev price sheets. */",
-		"export const modelCosts: VendorCosts = {",
-	];
-	for (const vendor of vendors) {
-		if (!(vendor in data)) {
-			throw new Error(`models.dev has no "${vendor}" provider.`);
-		}
-		const entries = renderVendor(data[vendor]);
-		if (entries.length > 0) {
-			lines.push(`\t"${vendor}": {`, ...entries, "\t},");
-		}
+	const allSheets = Object.values(costs).flatMap((sheets) => Object.values(sheets));
+	const priced = new Set(allSheets.flatMap((sheet) => Object.keys(sheet)));
+	const gone = buckets.filter(([, ours]) => !priced.has(ours)).map(([theirs]) => `"${theirs}"`);
+	if (gone.length > 0) {
+		throw new Error(`models.dev prices nothing as ${gone.join(", ")} any more.`);
 	}
-	lines.push("};", "");
-	return lines.join("\n");
+	return costs;
 }
 
 if (process.argv[1] === import.meta.filename) {
@@ -117,9 +143,11 @@ if (process.argv[1] === import.meta.filename) {
 	if (!response.ok) {
 		throw new Error(`GET ${API_URL} failed: ${response.status} ${response.statusText}`);
 	}
-	const out = join(import.meta.dirname, "..", "src", "costs.gen.ts");
-	await writeFile(out, buildCostsModule(await response.json()));
+	const costs = buildCosts(await response.json());
+	const out = join(import.meta.dirname, "..", "src", "costs.json");
+	// The layout the formatter keeps, so the file passes `pnpm format:check` as written.
+	await writeFile(out, `${JSON.stringify(costs, undefined, 2)}\n`);
 	console.log(`wrote ${out}`);
 }
 
-export default buildCostsModule;
+export default buildCosts;

@@ -4,11 +4,12 @@ A monorepo of small companion libraries for the [Vercel AI SDK](https://ai-sdk.d
 
 ## Packages
 
-| Package                                      | Description                                                                                               |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| [`ai-sdk-local-fetch`](packages/local-fetch) | Use AI SDK `streamText` directly on the client — no server required.                                      |
-| [`ai-sdk-ping`](packages/ping)               | Ping an AI SDK `LanguageModel` to verify it is reachable and configured.                                  |
-| [`ai-sdk-catalog`](packages/catalog)         | Manage providers, models, and roles from one declarative config — direct vendors or your own LLM gateway. |
+| Package                                                | Description                                                                                          |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| [`ai-sdk-local-fetch`](packages/local-fetch)           | Use AI SDK `streamText` directly on the client — no server required.                                 |
+| [`ai-sdk-ping`](packages/ping)                         | Ping an AI SDK `LanguageModel` to verify it is reachable and configured.                             |
+| [`ai-sdk-catalog`](packages/catalog)                   | Describe providers, gateway layouts, and roles in one config file, and get a standard provider back. |
+| [`ai-sdk-catalog-settings`](packages/catalog-settings) | The settings screen for apps that use `ai-sdk-catalog`: a React component and a Tauri plugin.        |
 
 ## Development
 
@@ -50,3 +51,8 @@ workflows switch to a GitHub App token when one is configured: an App installed
 on this repository with **Contents** and **Pull requests** read & write, its
 Client ID in the Actions variable `APP_CLIENT_ID` and a private key in the
 Actions secret `APP_PRIVATE_KEY`. Without them, approve the run from the PR.
+
+With the App, a week in which only prices changed needs nobody.
+The cost-refresh PR is merged by its workflow once CI passes.
+A "Version Packages" PR whose only changeset is that refresh is merged the same way, which publishes the patch release.
+A "Version Packages" PR with any other changeset waits for a maintainer, and without the App both PRs do.

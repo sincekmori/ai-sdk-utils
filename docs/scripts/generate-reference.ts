@@ -85,7 +85,7 @@ function typeLabel(rawNode: SchemaNode, locale: Locale): string {
 	if (node.enum !== undefined) {
 		return "enum";
 	}
-	// A non-JSON-value union (e.g. a header value: string / { envVarName }).
+	// A union that is not "any JSON value".
 	if (node.anyOf !== undefined) {
 		return node.anyOf.map((entry) => typeLabel(entry, locale)).join(" / ");
 	}
@@ -108,12 +108,17 @@ function typeLabel(rawNode: SchemaNode, locale: Locale): string {
  */
 const missingDescriptions = new Set<string>();
 
+function described(path: string, locale: Locale): string | undefined {
+	return locale.descriptions.find((m) => m[path] !== undefined)?.[path];
+}
+
 function descriptionFor(path: string, locale: Locale): string {
-	const map = locale.descriptions.find((m) => m[path] !== undefined);
-	if (map === undefined && path !== "") {
+	// A route takes over its provider's fields, and so their descriptions.
+	const text = described(path, locale) ?? described(path.replace(".routes.*.", "."), locale);
+	if (text === undefined && path !== "") {
 		missingDescriptions.add(path);
 	}
-	return map?.[path] ?? "";
+	return text ?? "";
 }
 
 // ---------------------------------------------------------------------------
@@ -133,8 +138,8 @@ function visit(rawNode: SchemaNode, path: string): void {
 		return;
 	}
 	if (node.anyOf !== undefined) {
-		// A union (e.g. a role: "provider:model" string or an object): document
-		// each object member at the same path; scalar members need no section.
+		// A union: document each object member at the same path; scalar members
+		// need no section.
 		for (const entry of node.anyOf) {
 			visit(entry, path);
 		}
@@ -200,8 +205,8 @@ function renderSection(section: Section, locale: Locale, rendered: Map<string, s
 	const intro = descriptionFor(section.path, locale);
 	const lines = [heading, "", ...(intro === "" ? [] : [intro, ""])];
 
-	// Identically-shaped objects (the fixed-path gateway backends, model-level
-	// settings) are documented once and referenced afterwards.
+	// Identically-shaped objects (a model's settings and its provider's) are
+	// documented once and referenced afterwards.
 	const shape = JSON.stringify(section.node);
 	const original = rendered.get(shape);
 	if (original !== undefined) {
@@ -249,7 +254,7 @@ const locales: Locale[] = [
 			"the JSON Schema shipped with the `ai-sdk-catalog` package, so it always matches the released schema.",
 		intro:
 			"Every field of the `ai-sdk-catalog` configuration file. " +
-			"Paths use `[]` for array entries and `*` for arbitrary map keys.",
+			"Paths use `*` for a name of your choice, such as a provider's.",
 		jsonObject: "JSON object",
 		jsonValue: "JSON value",
 		mapOf: (inner) => `map of ${inner}`,
@@ -271,7 +276,7 @@ const locales: Locale[] = [
 			"からビルド時に生成されるため、常にリリース済みスキーマと一致します。",
 		intro:
 			"`ai-sdk-catalog` 設定ファイルの全フィールドの一覧です。" +
-			"パス表記では、配列の要素を `[]`、任意のマップキーを `*` で表します。",
+			"パス表記では、provider の名前のように自由に付ける名前を `*` で表します。",
 		jsonObject: "JSON オブジェクト",
 		jsonValue: "JSON 値",
 		mapOf: (inner) => `${inner} のマップ`,

@@ -3,61 +3,64 @@
 
 import { describe, expect, it } from "vitest";
 
-import buildCostsModule from "../scripts/generate-costs.ts";
+import buildCosts from "../scripts/generate-costs.ts";
 
 // Behavioral tests for the snapshot generator itself (bucket renaming,
-// modality filtering, ordering) against a small fixture — the committed
-// costs.gen.ts is data, so its shape is checked separately in costs.test.ts.
+// modality filtering, ordering, what stops it) against a small fixture — the
+// committed costs.json is data, so it is checked separately in costs.test.ts.
 
-/** A models.dev-shaped dump covering every bundled vendor. */
-function fixture(anthropicModels: Record<string, unknown>): Record<string, unknown> {
-	const empty = { models: {} };
-	return {
-		anthropic: { models: anthropicModels },
-		openai: empty,
-		mistral: empty,
-		cohere: empty,
-		groq: empty,
-		xai: empty,
-		deepseek: empty,
-		perplexity: empty,
-		google: empty,
-	};
-}
+const text = { modalities: { output: ["text"] } };
+const priced = { cost: { input: 3, output: 15, cache_read: 0.3, cache_write: 3.75 }, ...text };
 
-describe("buildCostsModule", () => {
-	const source = buildCostsModule(
-		fixture({
-			"model-b": {
-				cost: { input: 3, output: 15, cache_read: 0.3, cache_write: 3.75 },
-				modalities: { output: ["text"] },
-			},
-			"model-a": { cost: { input: 1, output: 5 }, modalities: { output: ["text"] } },
-			"model-tts": { cost: { input: 1, output: 5 }, modalities: { output: ["audio"] } },
-			"model-free": { modalities: { output: ["text"] } },
-		}),
-	);
+/** A models.dev-shaped dump of one vendor. */
+const dump = (models: Record<string, unknown>): Record<string, unknown> => ({
+	anthropic: { models },
+});
 
-	it("renames buckets to camelCase and sorts models by id", () => {
-		expect(source).toContain('"model-a": { input: 1, output: 5 },');
-		expect(source).toContain(
-			'"model-b": { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },',
+describe("buildCosts", () => {
+	it("renames buckets to camelCase, puts the newest model first, and keeps priced language models only", () => {
+		const costs = buildCosts(
+			dump({
+				"model-old": { ...priced, release_date: "2025-01-01" },
+				"model-b": { cost: { input: 1, output: 5 }, ...text, release_date: "2026-06-01" },
+				"model-a": { cost: { input: 1, output: 5 }, ...text, release_date: "2026-06-01" },
+				"model-undated": { cost: { input: 1, output: 5 }, ...text },
+				"model-tts": { cost: { input: 1, output: 5 }, modalities: { output: ["audio"] } },
+				"model-image": { cost: { input: 1, output: 5 }, modalities: { output: ["text", "image"] } },
+				"model-embedding": { cost: { input: 1 }, ...text, type: "embedding" },
+				"model-free": text,
+			}),
+			["anthropic"],
 		);
-		expect(source.indexOf('"model-a"')).toBeLessThan(source.indexOf('"model-b"'));
+
+		const [sheets = {}] = Object.values(costs);
+
+		expect(sheets).toMatchObject({
+			"model-old": { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
+		});
+		expect(Object.keys(sheets)).toStrictEqual(["model-a", "model-b", "model-old", "model-undated"]);
 	});
 
-	it("skips non-text models, unpriced models, and vendors without sheets", () => {
-		expect(source).not.toContain("model-tts"); // no text output -> skipped
-		expect(source).not.toContain("model-free"); // no price -> skipped
-		expect(source).not.toContain('"openai"'); // no sheets at all -> vendor omitted
+	it("stops when a vendor it is asked for has no priced model, or is not there at all", () => {
+		expect(() => buildCosts(dump({ "model-free": text }), ["anthropic"])).toThrow(
+			/no priced language model for "anthropic"/u,
+		);
+		expect(() => buildCosts(dump({ "model-b": priced }), ["anthropic", "openai"])).toThrow(
+			/no priced language model for "openai"/u,
+		);
 	});
 
-	it("fails on a missing vendor and on an unrealistic price", () => {
-		expect(() => buildCostsModule({ anthropic: { models: {} } })).toThrow(/models\.dev has no/u);
-		expect(() =>
-			buildCostsModule(
-				fixture({ pricey: { cost: { input: 1200 }, modalities: { output: ["text"] } } }),
-			),
-		).toThrow(/unrealistically large/u);
+	it("stops when a kind of price is nowhere in the table", () => {
+		const models = { "model-a": { cost: { input: 1, output: 5 }, ...text } };
+
+		expect(() => buildCosts(dump(models), ["anthropic"])).toThrow(
+			/prices nothing as "cache_read", "cache_write"/u,
+		);
+	});
+
+	it("stops on a price that is not a number", () => {
+		const models = { "model-b": priced, odd: { cost: { input: "1" }, ...text } };
+
+		expect(() => buildCosts(dump(models), ["anthropic"])).toThrow(/is not a number/u);
 	});
 });

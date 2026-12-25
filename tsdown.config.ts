@@ -4,7 +4,8 @@ import { defineConfig } from "tsdown";
  * Single, shared build configuration for every package in the monorepo.
  *
  * `workspace` makes tsdown discover each `packages/*` package and apply these
- * options to it, so individual packages need no tsdown config of their own.
+ * options to it. A package adds a tsdown config of its own only for what
+ * differs (packages/catalog has a second entry and ships a file besides).
  */
 export default defineConfig({
 	workspace: ["packages/*"],
@@ -16,18 +17,7 @@ export default defineConfig({
 	treeshake: true,
 	// Auto-generate each package.json `exports` map (plus legacy `main`/
 	// `module`/`types`) from the build outputs, so they are never hand-written.
-	exports: {
-		legacy: true,
-		// tsdown regenerates the exports map on every build, so entries beyond
-		// the build outputs must be declared here, not in package.json.
-		customExports(exports, { pkg }) {
-			if (pkg.name === "ai-sdk-catalog") {
-				// The config file's JSON Schema, shipped for `"$schema"` pointers.
-				exports["./schema.json"] = "./schema.json";
-			}
-			return exports;
-		},
-	},
+	exports: { legacy: true },
 	// Validate the published package shape on every build (locally and in CI).
 	publint: true,
 	// Every package ships CJS too, so keep checking the node10 / node16-cjs

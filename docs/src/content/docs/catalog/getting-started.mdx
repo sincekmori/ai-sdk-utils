@@ -1,115 +1,139 @@
 ---
 title: Getting started
-description: Install ai-sdk-catalog and resolve your first model through a role.
+description: Install ai-sdk-catalog and reach your first model through a role.
 ---
 
 import { TabItem, Tabs } from "@astrojs/starlight/components";
 
-`ai-sdk-catalog` keeps the answer to "which provider has which models, with what limits" in one
-declarative config file instead of scattered across code. Your app references models by **role**
-(`"chat"`, `"fast"`, `"summarize"`), so you can swap the underlying model without touching app code.
+With `ai-sdk-catalog` an app does not know where its models live. It says which vendors it can
+speak to and asks for models by **role** (`"chat"`, `"fast"`). Which providers there are, how a
+gateway lays out its URLs, and which model a role points at are data in a config file, so the same
+build reaches another endpoint by changing its config, not its code.
 
 ## Install
 
 <Tabs syncKey="pkg">
 <TabItem label="npm">
 ```bash
-npm install ai-sdk-catalog ai zod
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 <TabItem label="pnpm">
 ```bash
-pnpm add ai-sdk-catalog ai zod
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 <TabItem label="yarn">
 ```bash
-yarn add ai-sdk-catalog ai zod
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 <TabItem label="bun">
 ```bash
-bun add ai-sdk-catalog ai zod
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 </Tabs>
 
-The official `@ai-sdk/*` provider packages are bundled as dependencies; `ai` is a peer dependency.
+`ai` is a peer dependency. The `@ai-sdk/*` packages are the vendors your app is meant to support;
+add one for each.
 
 ## Write a config file
 
-The smallest valid config declares one provider, one model, and one role:
+The smallest useful config has one provider and one role:
 
 ```json title="ai-sdk-catalog.json"
 {
   "$schema": "./node_modules/ai-sdk-catalog/schema.json",
-  "providers": [
-    {
-      "id": "openai",
-      "models": [
-        {
-          "id": "gpt-6-astra"
-        }
-      ]
-    }
-  ],
+  "providers": {
+    "openai": {}
+  },
   "roles": {
     "chat": "openai:gpt-6-astra"
   }
 }
 ```
 
-`{ "id": "openai" }` calls `@ai-sdk/openai` directly, reading `OPENAI_API_KEY` out of the box. A
-role points at a model as the `"provider:model"` shorthand (an equivalent
-`{ "provider": ..., "model": ... }` object form also works). The
-`$schema` line is optional — with it, your editor validates and autocompletes the file. See the
-[configuration file guide](../configuration/) for the full tour and the
-[configuration reference](../reference/) for every field.
+A provider is one place models are reached at. `"openai": {}` is the vendor's own endpoint with
+the vendor SDK's own default key (`OPENAI_API_KEY`). A role points at a model by its address,
+`provider:model`. The `$schema` line is optional: with it, your editor validates and autocompletes
+the file.
+See the [configuration file guide](../configuration/) for the full tour and the [configuration reference](../reference/) for every field.
 
 ## Use it
 
-`createCatalog` validates the config itself — no separate parse/load step:
+Pass the config and the vendors your app has.
+`loadConfig` finds and reads the project's `ai-sdk-catalog.json`, and `createCatalog` validates it:
 
 ```ts
-import { readFile } from "node:fs/promises";
-
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
 
-const configText = await readFile("./ai-sdk-catalog.json", "utf8");
-const catalog = createCatalog(JSON.parse(configText));
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
 
 const { text } = await generateText({
-  model: catalog.modelForRole("chat"),
+  model: ai("chat"),
   prompt: "Invent a new holiday and describe its traditions.",
 });
 ```
 
-Invalid input throws a readable error listing every issue with its path: duplicate ids, roles that
-reference unknown models, gateway models without a configured backend, and so on.
+`ai` is a standard AI SDK provider. `ai("chat")` takes a role, `ai("openai:gpt-6-astra")` an
+address, and `ai.embeddingModel(...)` and `ai.imageModel(...)` work the same way.
 
-Model metadata travels with the role:
+- `vendors` lists what the app can speak to, by the name a config's `vendor` uses. List every
+  vendor the app is meant to support: that is what lets a config alone move it to another endpoint.
+- `requiredRoles` names the roles the app depends on, so a config that lacks one is refused at
+  startup instead of at the first call.
+- Invalid input throws one readable error listing every issue with its path.
 
-```ts
-const meta = catalog.metaForRole("chat");
-console.log(meta?.id, meta?.provider, meta?.settings, meta?.cost);
+Nothing happens until a model is asked for: no key is read and no vendor is touched. So a config
+may hold providers this app never uses.
+
+`createCatalog` itself takes a plain object and never touches the file system, so in a browser you
+hand it a config from wherever you got it.
+
+`ai.describe("chat")` returns what the config says about the model behind a role: its address,
+vendor, default call settings, and price. `ai.providers()`, `ai.roles()`, and
+`ai.configuredModels("openai")` list what the config names, for a settings screen or a model
+picker. A model needs no naming to be used, so the last one gives what the config says (the models
+listed under `models`, then the ones only a role points at), not everything a provider serves.
+
+## Switch endpoints with the config
+
+Here is the same app behind a gateway.
+Only the config differs: this file takes the place of the `ai-sdk-catalog.json` above.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
 ```
-
-Declare the roles your app depends on with `requiredRoles`, and a missing assignment fails at
-startup instead of at the first lookup. The declared names are typed, too: `modelForRole`
-autocompletes them, a typo fails to compile, and `metaForRole` loses its `undefined`:
-
-```ts
-const catalog = createCatalog(config, { requiredRoles: ["chat"] });
-console.log(catalog.metaForRole("chat").id); // no `?.` needed
-```
-
-The package never touches the filesystem — `createCatalog` takes a plain object, so it works the
-same in Node and in the browser (fetch the JSON and hand it over).
 
 ## Next steps
 
-- Learn the three provider kinds — direct vendors, your own gateway, and custom resolvers — in the
-  [configuration file guide](../configuration/).
+- Take the full tour of the config, from one provider to a gateway with several vendors' APIs, in
+  the [configuration file guide](../configuration/).
 - Look up any field in the [configuration reference](../reference/), generated from the package's
   own JSON Schema.
