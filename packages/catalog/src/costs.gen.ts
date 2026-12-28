@@ -166,7 +166,7 @@ export const modelCosts: VendorCosts = {
 		"gemini-3.1-flash-live-preview": { input: 0.75, output: 4.5 },
 		"gemini-3.1-pro-preview": { input: 2, output: 12, cacheRead: 0.2 },
 		"gemini-3.1-pro-preview-customtools": { input: 2, output: 12, cacheRead: 0.2 },
-		"gemini-3.5-flash": { input: 1.5, output: 9, cacheRead: 0.15 },
+		"gemini-3.5-flash": { input: 1.5, output: 7.5, cacheRead: 0.15 },
 		"gemini-3.5-flash-lite": { input: 0.3, output: 2.5, cacheRead: 0.03 },
 		"gemini-3.5-live-translate-preview": { input: 3.5, output: 21 },
 		"gemini-3.6-flash": { input: 1.5, output: 7.5, cacheRead: 0.15 },
