@@ -112,9 +112,13 @@
 	text-align: start;
 	cursor: pointer;
 }
+/* Closed, the arrow points the way the text runs: away from the name, to the row's end. */
 .acs-tile-head .acs-icon {
 	color: var(--_acs-quiet);
 	transform: rotate(-90deg);
+}
+.acs-tile-head:dir(rtl) .acs-icon {
+	transform: rotate(90deg);
 }
 .acs-tile-head[aria-expanded="true"] .acs-icon {
 	transform: none;
