@@ -418,5 +418,5 @@ Point a `$schema` key at it and your editor validates and autocompletes the file
 Any npm CDN serves it too, pinned per version:
 
 ```json
-{ "$schema": "https://cdn.jsdelivr.net/npm/ai-sdk-catalog@0.14.8/schema.json" }
+{ "$schema": "https://cdn.jsdelivr.net/npm/ai-sdk-catalog@0.15.0/schema.json" }
 ```
