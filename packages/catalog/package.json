@@ -1,6 +1,6 @@
 {
   "name": "ai-sdk-catalog",
-  "version": "0.14.8",
+  "version": "0.15.0",
   "description": "Describe Vercel AI SDK providers, gateway layouts, and roles in one config file, and get a standard provider back: an app reaches another endpoint by changing its config, not its code.",
   "keywords": [
     "ai",
