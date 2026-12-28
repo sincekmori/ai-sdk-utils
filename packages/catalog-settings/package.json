@@ -61,15 +61,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.120",
-    "@ai-sdk/google": "^4.0.139",
-    "@ai-sdk/openai": "^4.0.134",
+    "@ai-sdk/anthropic": "^4.0.126",
+    "@ai-sdk/google": "^4.0.147",
+    "@ai-sdk/openai": "^4.0.142",
     "ai-sdk-ping": "workspace:^"
   },
   "devDependencies": {
     "@tauri-apps/api": "^2.13.0",
     "@types/react": "^19.3.4",
-    "ai": "^7.1.5",
+    "ai": "^7.1.16",
     "ai-sdk-catalog": "workspace:*",
     "react": "^19.3.1"
   },
