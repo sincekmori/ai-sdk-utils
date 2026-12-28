@@ -1,9 +1,9 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import buildCosts from "../scripts/generate-costs.ts";
+import { buildCosts, download } from "../scripts/generate-costs.ts";
 
 // Behavioral tests for the snapshot generator itself (bucket renaming,
 // modality filtering, ordering, what stops it) against a small fixture — the
@@ -62,5 +62,37 @@ describe("buildCosts", () => {
 		const models = { "model-b": priced, odd: { cost: { input: "1" }, ...text } };
 
 		expect(() => buildCosts(dump(models), ["anthropic"])).toThrow(/is not a number/u);
+	});
+});
+
+const url = "https://models.example.invalid/api.json";
+const busy = (): Promise<Response> => Promise.resolve(new Response("no", { status: 503 }));
+const gone = (): Promise<Response> => Promise.resolve(new Response("no", { status: 404 }));
+const data = (): Promise<Response> => Promise.resolve(Response.json({ ok: true }));
+
+describe("download", () => {
+	it("tries again when the server is busy, the connection breaks or the answer is cut short", async () => {
+		const send = vi
+			.fn(data)
+			.mockImplementationOnce(busy)
+			.mockRejectedValueOnce(new TypeError("fetch failed"))
+			.mockResolvedValueOnce(new Response('{"ok": tr'));
+
+		await expect(download(url, [0, 0, 0], send)).resolves.toStrictEqual({ ok: true });
+		expect(send.mock.calls).toHaveLength(4);
+	});
+
+	it("gives up after the last wait, with what the server said", async () => {
+		const send = vi.fn(busy);
+
+		await expect(download(url, [0, 0], send)).rejects.toThrow(/failed: 503/u);
+		expect(send.mock.calls).toHaveLength(3);
+	});
+
+	it("ends at once when asking again will not change the answer", async () => {
+		const send = vi.fn(data).mockImplementationOnce(gone);
+
+		await expect(download(url, [0, 0], send)).rejects.toThrow(/failed: 404/u);
+		expect(send.mock.calls).toHaveLength(1);
 	});
 });

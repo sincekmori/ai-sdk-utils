@@ -3,6 +3,7 @@
 
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 
 import type { ModelCosts } from "../src/costs.ts";
 import type { ModelCost } from "../src/schema.ts";
@@ -138,16 +139,46 @@ function buildCosts(api: unknown, ids: readonly string[] = vendors): ModelCosts 
 	return costs;
 }
 
-if (process.argv[1] === import.meta.filename) {
-	const response = await fetch(API_URL);
-	if (!response.ok) {
-		throw new Error(`GET ${API_URL} failed: ${response.status} ${response.statusText}`);
+/** The milliseconds to wait before each further try of a download: about a minute in all. */
+const pauses = [1000, 2000, 4000, 8000, 16_000, 32_000];
+
+/**
+ * Downloads JSON, and tries again when the server is busy or the connection
+ * breaks: nobody watches the weekly run, and a refresh that fails waits for the
+ * next week. An answer that asking again will not change (a page that is gone)
+ * ends it at once.
+ */
+async function download(
+	url: string,
+	waits: readonly number[] = pauses,
+	send: (url: string) => Promise<Response> = fetch,
+): Promise<unknown> {
+	const [wait, ...later] = waits;
+	let final = wait === undefined;
+	try {
+		const response = await send(url);
+		if (response.ok) {
+			return await response.json();
+		}
+		const { status, statusText } = response;
+		final ||= status < 500 && status !== 408 && status !== 429;
+		throw new Error(`GET ${url} failed: ${status} ${statusText}`);
+	} catch (error) {
+		if (final) {
+			throw error;
+		}
+		console.warn(`${String(error)}; trying again in ${wait} ms`);
 	}
-	const costs = buildCosts(await response.json());
+	await setTimeout(wait);
+	return download(url, later, send);
+}
+
+if (process.argv[1] === import.meta.filename) {
+	const costs = buildCosts(await download(API_URL));
 	const out = join(import.meta.dirname, "..", "src", "costs.json");
 	// The layout the formatter keeps, so the file passes `pnpm format:check` as written.
 	await writeFile(out, `${JSON.stringify(costs, undefined, 2)}\n`);
 	console.log(`wrote ${out}`);
 }
 
-export default buildCosts;
+export { buildCosts, download };
