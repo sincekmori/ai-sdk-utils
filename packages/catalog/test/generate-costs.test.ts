@@ -79,20 +79,20 @@ describe("download", () => {
 			.mockResolvedValueOnce(new Response('{"ok": tr'));
 
 		await expect(download(url, [0, 0, 0], send)).resolves.toStrictEqual({ ok: true });
-		expect(send.mock.calls).toHaveLength(4);
+		expect(send).toHaveBeenCalledTimes(4);
 	});
 
 	it("gives up after the last wait, with what the server said", async () => {
 		const send = vi.fn(busy);
 
 		await expect(download(url, [0, 0], send)).rejects.toThrow(/failed: 503/u);
-		expect(send.mock.calls).toHaveLength(3);
+		expect(send).toHaveBeenCalledTimes(3);
 	});
 
 	it("ends at once when asking again will not change the answer", async () => {
 		const send = vi.fn(data).mockImplementationOnce(gone);
 
 		await expect(download(url, [0, 0], send)).rejects.toThrow(/failed: 404/u);
-		expect(send.mock.calls).toHaveLength(1);
+		expect(send.mock.calls).toStrictEqual([[url]]);
 	});
 });
