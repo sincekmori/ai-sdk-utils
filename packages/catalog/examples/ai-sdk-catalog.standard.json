@@ -1,46 +1,25 @@
 {
   "$schema": "../schema.json",
-  "providers": [
-    {
-      "id": "openai",
+  "providers": {
+    "openai": {
       "settings": {
         "temperature": 0.7
       },
-      "models": [
-        {
-          "id": "gpt-6-astra"
-        },
-        {
-          "id": "gpt-6-luna",
+      "models": {
+        "gpt-6-luna": {
           "settings": {
             "temperature": 0.2
           }
         }
-      ]
+      }
     },
-    {
-      "id": "anthropic",
-      "models": [
-        {
-          "id": "claude-sonnet-5-5"
-        }
-      ]
-    },
-    {
-      "id": "ollama",
-      "vendor": {
-        "id": "openai",
-        "baseURL": "http://localhost:11434/v1",
-        "apiKey": "ollama"
-      },
-      "models": [
-        {
-          "id": "gpt-oss:20b",
-          "api": "chat"
-        }
-      ]
+    "anthropic": {},
+    "ollama": {
+      "vendor": "openai",
+      "baseURL": "http://localhost:11434/v1",
+      "api": "chat"
     }
-  ],
+  },
   "roles": {
     "chat": "anthropic:claude-sonnet-5-5",
     "summarize": "openai:gpt-6-luna",

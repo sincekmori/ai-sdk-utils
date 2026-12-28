@@ -1,116 +1,137 @@
 ---
 title: はじめに
-description: ai-sdk-catalog をインストールし、ロール経由で最初のモデルを解決します。
+description: ai-sdk-catalog をインストールし、role を通して最初のモデルを呼び出します。
 ---
 
 import { TabItem, Tabs } from "@astrojs/starlight/components";
 
-`ai-sdk-catalog` は、「どのプロバイダがどのモデルをどんな制限付きで持っているか」という答えを、
-コードのあちこちに散らばらせる代わりに 1 つの宣言的な設定ファイルにまとめます。アプリは
-**ロール**(`"chat"`、`"fast"`、`"summarize"`)でモデルを参照するので、アプリのコードに触れずに
-背後のモデルを差し替えられます。
+`ai-sdk-catalog` を使うと、アプリは「モデルがどこにあるか」を知らずに済みます。アプリは、自分が
+話せる vendor を伝え、**role**（`"chat"`、`"fast"`）でモデルを求めるだけです。どんな provider
+があるか、gateway の URL がどういう形か、role がどのモデルを指すかは、設定ファイルに書くデータです。
+そのため、同じビルドのまま、コードではなく設定を変えるだけで別の接続先を使えます。
 
 ## インストール
 
 <Tabs syncKey="pkg">
 <TabItem label="npm">
 ```bash
-npm install ai-sdk-catalog ai zod
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 <TabItem label="pnpm">
 ```bash
-pnpm add ai-sdk-catalog ai zod
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 <TabItem label="yarn">
 ```bash
-yarn add ai-sdk-catalog ai zod
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 <TabItem label="bun">
 ```bash
-bun add ai-sdk-catalog ai zod
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 ```
 </TabItem>
 </Tabs>
 
-公式の `@ai-sdk/*` プロバイダパッケージは依存としてバンドル済みです。`ai` は peer dependency です。
+`ai` は peer dependency です。`@ai-sdk/*` のパッケージは、アプリが対応する vendor ごとに追加します。
 
 ## 設定ファイルを書く
 
-最小の有効な設定は、プロバイダ 1 つ・モデル 1 つ・ロール 1 つの宣言です:
+最小の設定は、provider 1つと role 1つです。
 
 ```json title="ai-sdk-catalog.json"
 {
   "$schema": "./node_modules/ai-sdk-catalog/schema.json",
-  "providers": [
-    {
-      "id": "openai",
-      "models": [
-        {
-          "id": "gpt-6-astra"
-        }
-      ]
-    }
-  ],
+  "providers": {
+    "openai": {}
+  },
   "roles": {
     "chat": "openai:gpt-6-astra"
   }
 }
 ```
 
-`{ "id": "openai" }` は `@ai-sdk/openai` を直接呼び出し、そのまま `OPENAI_API_KEY` を読み取ります。
-ロールは `"provider:model"` の短縮形でモデルを指します(同等の
-`{ "provider": ..., "model": ... }` というオブジェクト形式も使えます)。
-`$schema` の行は任意です — 指定するとエディタがファイルを検証・補完します。全体像は
-[設定ファイルガイド](../configuration/)、全フィールドは[設定リファレンス](../reference/)を
+provider は、モデルにつなぐ1つの場所です。`"openai": {}` は、vendor 本来の接続先を、vendor の SDK
+の既定の鍵（`OPENAI_API_KEY`）で使います。role は、`provider:model` という指定でモデルを指します。
+`$schema` の行は任意で、書いておくとエディタが検証と補完をしてくれます。
+全体の説明は[設定ファイルガイド](../configuration/)、各フィールドは[設定リファレンス](../reference/)を
 参照してください。
 
 ## 使う
 
-`createCatalog` は設定の検証まで行うので、別途のパース・ロード手順はありません:
+設定と、アプリが持っている vendor を渡します。
+`loadConfig` がプロジェクトの `ai-sdk-catalog.json` を探して読み、`createCatalog` が検証します。
 
 ```ts
-import { readFile } from "node:fs/promises";
-
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
 
-const configText = await readFile("./ai-sdk-catalog.json", "utf8");
-const catalog = createCatalog(JSON.parse(configText));
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
 
 const { text } = await generateText({
-  model: catalog.modelForRole("chat"),
-  prompt: "新しい祝日を発明して、その伝統を説明してください。",
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
 });
 ```
 
-不正な入力は、ID の重複、存在しないモデルを参照するロール、バックエンド未設定のゲートウェイモデル
-など、すべての問題をパス付きで列挙した読みやすいエラーとして投げられます。
+`ai` は AI SDK 標準の provider です。`ai("chat")` は role を、`ai("openai:gpt-6-astra")` は
+`provider:model` を受け取り、`ai.embeddingModel(...)` と `ai.imageModel(...)` も同じように使えます。
 
-モデルのメタデータはロールと一緒に取り出せます:
+- `vendors` には、アプリが話せる vendor を、設定の `vendor` が使う名前で並べます。アプリが対応する
+  つもりの vendor をすべて並べてください。設定だけで別の接続先に切り替えられるのは、そのためです。
+- `requiredRoles` には、アプリが必要とする role を書きます。足りない設定は、最初の呼び出しのときでは
+  なく、起動時に拒否されます。
+- 不正な設定には、すべての問題を場所とともに並べた、読みやすいエラーが1つ投げられます。
 
-```ts
-const meta = catalog.metaForRole("chat");
-console.log(meta?.id, meta?.provider, meta?.settings, meta?.cost);
+モデルが求められるまでは何も起きません。鍵は読まれず、vendor にも触れません。そのため、設定には
+このアプリが使わない provider が書いてあっても構いません。
+
+`createCatalog` 自体は、ただのオブジェクトを受け取り、ファイルには触れません。browser では、
+どこかから取得した設定をそのまま渡します。
+
+`ai.describe("chat")` は、role の先にあるモデルについて設定が言っていること（指定、vendor、既定の
+呼び出し設定、価格）を返します。`ai.providers()`、`ai.roles()`、`ai.configuredModels("openai")` は、
+設定に書かれた名前の一覧を返すので、設定画面やモデルの選択に使えます。モデルは書かなくても使える
+ため、最後の一覧は設定に書かれたもの（`models` に書いたモデルと、role だけが指しているモデル）であり、
+provider が提供するすべてではありません。
+
+## 設定で接続先を切り替える
+
+同じアプリを、gateway を通して使う場合です。
+違うのは設定だけで、このファイルを上の `ai-sdk-catalog.json` の代わりに置きます。
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
 ```
-
-アプリが依存するロールは `requiredRoles` で宣言できます。config に欠けていれば最初の参照時では
-なく起動時に失敗します。宣言した名前は型にも反映され、`modelForRole` が補完され、タイポは
-コンパイルエラーになり、`metaForRole` から `undefined` が消えます:
-
-```ts
-const catalog = createCatalog(config, { requiredRoles: ["chat"] });
-console.log(catalog.metaForRole("chat").id); // `?.` は不要
-```
-
-このパッケージはファイルシステムに一切触れません — `createCatalog` はプレーンなオブジェクトを
-受け取るだけなので、Node でもブラウザでも同じように動きます(JSON を fetch して渡せば OK)。
 
 ## 次のステップ
 
-- 3 種類のプロバイダ — 直接ベンダ、自前のゲートウェイ、カスタムリゾルバ — を
-  [設定ファイルガイド](../configuration/)で学ぶ。
-- パッケージ自身の JSON Schema から生成される[設定リファレンス](../reference/)で任意の
-  フィールドを調べる。
+- provider 1つの設定から、複数の vendor の API を持つ gateway までを、[設定ファイルガイド](../configuration/)
+  で順に説明しています。
+- 各フィールドは、パッケージ自身の JSON Schema から生成した[設定リファレンス](../reference/)で調べられます。

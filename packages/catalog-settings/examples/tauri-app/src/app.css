@@ -1,0 +1,150 @@
+@import "ai-sdk-catalog-settings/styles.css";
+
+/*
+ * The example app's own theme, under the names shadcn/ui uses. The settings
+ * screen reads these, so it looks like the app it is in. An app that has a
+ * shadcn theme already has them and writes none of this.
+ */
+:root {
+	--background: #ffffff;
+	--foreground: #18181b;
+	--card: #ffffff;
+	--muted: #f4f4f5;
+	--muted-foreground: #71717a;
+	--border: #e4e4e7;
+	--input: #e4e4e7;
+	--primary: #18181b;
+	--primary-foreground: #fafafa;
+	--destructive: #dc2626;
+	--ring: #a1a1aa;
+	--radius: 0.625rem;
+	color-scheme: light;
+}
+.dark {
+	--background: #09090b;
+	--foreground: #fafafa;
+	--card: #18181b;
+	--muted: #27272a;
+	--muted-foreground: #a1a1aa;
+	--border: #2e2e33;
+	--input: #3f3f46;
+	--primary: #fafafa;
+	--primary-foreground: #18181b;
+	--destructive: #f87171;
+	--ring: #71717a;
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	background: var(--muted);
+	color: var(--foreground);
+	font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+	font-size: 14px;
+}
+.app {
+	display: grid;
+	gap: 1rem;
+	max-width: 44rem;
+	margin: 0 auto;
+	padding: 1.5rem 1.25rem 4rem;
+}
+.app :where(h1, h2, p) {
+	margin: 0;
+}
+.app h1 {
+	font-size: 1rem;
+}
+.app h2 {
+	font-size: 0.9375rem;
+}
+.app-head,
+.app-line {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+.app-head {
+	justify-content: space-between;
+}
+.app-quiet {
+	color: var(--muted-foreground);
+	font-size: 0.8125rem;
+}
+.app-card {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1.25rem;
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: calc(var(--radius) + 4px);
+}
+.app-line input {
+	flex: 1;
+	height: 2.125rem;
+	padding: 0 0.625rem;
+	color: inherit;
+	font: inherit;
+	background: var(--background);
+	border: 1px solid var(--input);
+	border-radius: calc(var(--radius) - 2px);
+}
+.app-line button,
+.app-line a {
+	display: inline-flex;
+	align-items: center;
+	height: 1.875rem;
+	padding: 0 0.75rem;
+	color: inherit;
+	font: inherit;
+	font-size: 0.8125rem;
+	text-decoration: none;
+	background: var(--background);
+	border: 1px solid var(--border);
+	border-radius: calc(var(--radius) - 2px);
+	cursor: pointer;
+}
+.app-line button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.app-answer {
+	padding: 0.625rem 0.875rem;
+	white-space: pre-wrap;
+	background: var(--muted);
+	border-radius: var(--radius);
+}
+.app-bad {
+	color: var(--destructive);
+}
+
+/*
+ * The names of the settings screen's parts, shown by the "Part names" button:
+ * the screen marks each part with data-acs-part, and this draws that name on it.
+ */
+.parts [data-acs-part] {
+	position: relative;
+	outline: 1px dashed #c026d3;
+	outline-offset: 1px;
+}
+.parts [data-acs-part]::before {
+	content: attr(data-acs-part);
+	position: absolute;
+	top: -0.5rem;
+	right: 0.5rem;
+	z-index: 2;
+	padding: 0 0.375rem;
+	color: #ffffff;
+	font:
+		600 0.625rem/0.875rem ui-monospace,
+		monospace;
+	background: #c026d3;
+	border-radius: 0.5rem;
+	pointer-events: none;
+}
+.app-line button[aria-pressed="true"] {
+	color: var(--primary-foreground);
+	background: var(--primary);
+	border-color: var(--primary);
+}

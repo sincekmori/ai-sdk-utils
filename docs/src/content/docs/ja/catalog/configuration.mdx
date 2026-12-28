@@ -1,6 +1,6 @@
 ---
 title: 設定ファイル
-description: 最小構成からマルチバックエンドのゲートウェイまで、ai-sdk-catalog の設定ファイルを解説します。
+description: ai-sdk-catalog の設定ファイルを、provider 1つの設定から、複数の vendor の API を持つ gateway まで説明します。
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -11,98 +11,108 @@ import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog
 export const withUserSchemaPath = (raw) =>
   raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
 
-1 つの JSON ファイルに、`providers`(それぞれが提供する `models` を持つ)とアプリが参照する
-`roles` を宣言します。プロバイダは 3 通りのいずれかで解決され、すべて同じ設定ファイル内に
-共存できます:
+設定は2つの部分からなります。モデルにつなぐ場所を表す `providers` と、アプリが求める名前を表す `roles`
+です。
+設定はただのデータなので、JSON ファイルでも、コードで作ったオブジェクトでも構いません。
 
-- **direct** — バンドルされた `@ai-sdk/*` ベンダをそのまま使います。`{ "id": "openai" }` は
-  `@ai-sdk/openai` を `OPENAI_API_KEY` で直接呼び出します。`vendor` ブロックの `baseURL` / `apiKey`
-  でエンドポイントを上書きでき、Ollama のような OpenAI 互換サーバーもこれだけで(設定のみで)
-  カバーできます。
-- **gateway** — 自前の LLM ゲートウェイの構成を記述する `gateway` ブロックを追加し、各モデルに
-  `backend` のタグを付けると、リクエストがそちらへルーティングされます。追加のコードは不要です。
-- **resolver** — バンドルベンダにも Bearer トークン式ゲートウェイにも当てはまらない認証を持つ
-  プロバイダ(Amazon Bedrock、Google Vertex、Azure)は、`createCatalog(config, { providers })` で
-  コード側から接続します。
+provider の種類は1つです。provider は、どの **vendor** の形式で話すかと、どこにあるかを表します。
+何も書かなければ、vendor 本来の接続先です。gateway の先にある provider は、gateway の URL の形を足します。
+1つの接続先の先に複数の vendor の API がある場合は、それぞれを `routes` に書きます。
 
-以下の例はリポジトリの
+provider の `vendor` は、アプリが `createCatalog` に渡す `vendors` の名前です。設定がパッケージの名前を
+書くことはありません。どの vendor があるかはアプリが決め、それ以外はすべて設定が決めます。
+
+以下の例は、リポジトリの
 [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples)
-に同梱されているものをそのまま埋め込んでいるため、テスト済みファイルと乖離しません。
-`$schema` のパスだけは、実際のプロジェクトで書く `./node_modules/ai-sdk-catalog/schema.json` に
-置き換えて表示しています。
+にあるもので、リポジトリから直接埋め込んでいるため、テスト済みのファイルとずれることがありません。
+`$schema` のポインタだけを、自分のプロジェクトで使う `./node_modules/ai-sdk-catalog/schema.json`
+に書き換えています。
 
-## Minimal
+## 最小
 
-最小の有効な設定: 直接ベンダ 1 つ、モデル 1 つ、ロール 1 つ。
+vendor 本来の接続先を使う provider が1つと、role が1つです。
 
 <Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
 
-- `providers[0].id` は `openai` で `vendor` が無いので、ベンダは `id` がそのまま既定値になります:
-  `@ai-sdk/openai` が直接呼ばれ、`OPENAI_API_KEY` を読み取ります。
-- `roles.chat` はアプリが使う安定した名前で、宣言済みのプロバイダ + モデルの組を指す必要があります。
+- provider の名前は `openai` で、`vendor` を書いていないので、同じ名前の vendor が使われます。
+  `baseURL` も `apiKey` もないので、vendor 本来の接続先と、vendor の SDK の既定の鍵
+  （`OPENAI_API_KEY`）が使われます。
+- `roles.chat` は、アプリが使う変わらない名前です。`provider:model` という指定でモデルを指し、
+  最初の `:` で分けます。
+- モデルは1つも列挙していません。モデルを書く必要があるのは、何か言うことがあるときだけです。
 
-## Standard
+## 標準
 
-複数の直接ベンダ、継承される呼び出し設定の既定値、そしてローカルの OpenAI 互換サーバー
-(Ollama)— これでもまだ設定のみです。
+複数の provider、既定の呼び出し設定、OpenAI の API を話すローカルのサーバー（Ollama）です。
 
 <Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
 
-- `openai` プロバイダの `settings` ブロックは、そのすべてのモデルに継承される呼び出し設定の
-  既定値です。`gpt-6-luna` は自分だけ `temperature` を上書きしています。設定はモデルハンドルに
-  焼き込まれますが、呼び出しごとの上書きも可能です。
-- どのモデルも `cost` ブロックを書いていません: 各モデルの価格表([models.dev](https://models.dev)
-  の課金バケット、単位は 100 万トークンあたりの USD)は、vendor とモデル id が同梱の models.dev
-  スナップショットにあればそこから自動補完されます。`cost` を明示するのは価格を固定・訂正したい
-  ときだけです(明示した値が常に優先。$1,000/1M 超は単位の取り違えとして検証エラー)。読み出しは
-  `meta` / `metaForRole` から行い、アプリ側のコスト計算に使います。
-- `ollama` プロバイダはエンドポイント上書きの例です: `id: "openai"` と `baseURL` を持つ `vendor`
-  ブロックで任意の OpenAI 互換サーバーに接続できます。このサーバーは Responses API ではなく
-  Chat Completions を話すため、モデルに `api: "chat"` を設定しています。
+- `openai` の `settings` は、そのすべてのモデルに適用される既定の呼び出し設定です。`gpt-6-luna` は
+  自分の `temperature` だけを上書きしています。設定はモデルに組み込まれ、呼び出しごとに上書きできます。
+- `ollama` は、独自の名前を持ち、`vendor` が `openai` の provider です。同じ vendor を、別の `baseURL`
+  で使っています。サーバーが Chat Completions を話すので、`api` は `chat` です（vendor の既定は
+  Responses API）。`api` は vendor の provider が持つメソッドの名前です。
+- `baseURL` があって `apiKey` がない provider には、空の鍵が渡されます。vendor の SDK に、自分の
+  環境変数を読ませることはありません。
 
-## Advanced
+## 高度
 
-上記すべてに加えて、`openai-compatible` ベンダ(Fireworks、`supportsStructuredOutputs` 付き)、
-複数バックエンドを持つ自前のゲートウェイ、`actionMap` と `slug` の上書き、モデル単位の
-`providerOptions` のマージ。
+上記に加えて、`options`、独自の設定を持つ role、自前の gateway です。
 
 <Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
 
-- `fireworks` は `openai-compatible` ベンダを使います。このベンダには標準のエンドポイントが
-  存在しないため、`vendor` ブロックで `baseURL` を設定し、キー(`apiKey` はリテラル文字列か
-  `{ "envVarName": "..." }`)とメタデータ名前空間の `name` も指定しています。さらに
-  `supportsStructuredOutputs` を宣言しています。ストリーミング応答で usage を要求する
-  `includeUsage` と合わせて、この 2 つのフラグはこのベンダ専用で、他のベンダに書くと検証エラーに
-  なります。
-- `acme` は**ゲートウェイプロバイダ**です: `gateway` ブロックがゲートウェイの構成を記述します
-  (`apiKey` を省略すると `AI_GATEWAY_API_KEY` を読み取ります)。`backends` は自由に選べるキーの
-  マップで、各エントリが話す `vendor` を指名します — 同じベンダを複数並べられます(この例では
-  `claude-eu` と `claude-us`)— 。各モデルは `backend` でキーを指名します。`pathTemplate` 内の
-  `{slug}` はモデルの `slug`(無ければ `id`)に置換されます。`google` バックエンドはモデルが
-  URL 側に載るためパス全体が書き換えられ、ストリーミング/非ストリーミングのアクション切り替えも
-  `actionMap` で扱えます。
-- このゲートウェイは `headers` と `query` も設定しています: すべてのリクエストに付与される
-  追加ヘッダー — インライン値の `{apiKey}` はゲートウェイのキーに置換され
-  (例: `"Bearer {apiKey}"`)、`envVarName` は APIM のサブスクリプションキーのような値を
-  環境変数から読み取ります — と、パス書き換え後に付与される必須の `api-version` クエリ
-  パラメータです。各バックエンドも自分の `headers` / `query` を持て、ゲートウェイレベルの
-  ものにマージされます(同名はバックエンド側が優先)。どちらも direct プロバイダの `vendor`
-  ブロックでも使えます。
-- この例の `roles` は短縮形の文字列 `"provider:model"` を使っています(最初の `:` で分割)。
-  他の例にあるオブジェクト形式 `{ "provider": ..., "model": ... }` と等価です。
-- モデル単位の `settings` はプロバイダの設定にマージされます: `gpt-6-luna` は継承した
-  `maxOutputTokens` と `reasoningEffort` を保ったまま、`temperature` を上書きし
-  `parallelToolCalls` を追加しています。
+- `openai` は `options` を書いています。その vendor の作成関数だけが受け取る設定（`organization`）は、
+  そのまま渡されます。
+- `fireworks` は、上の `ollama` と同じ書き方です。ホストされたサーバーなので、鍵を書いています。
+- `roles.review` は、表で書いた role です。`model` がモデルの指定で、`settings` はその role の既定の
+  呼び出し設定です。provider とモデルの設定の上に重なり、その role でモデルを求めたときに適用されます。
+- `acme` は **gateway** の先にある provider です。`baseURL` と鍵は1つで、その先に複数の vendor の API
+  があります。それぞれを `routes` に書きます。route は provider の項目を引き継ぎ、書いた項目だけを
+  上書きします。route の vendor は `vendor`、なければ route の名前（`google`）なので、同じ vendor を
+  別の名前で2回書けます（`claude-eu`、`claude-us`）。
+- `path` は、`baseURL` の下のどこにモデルがあるかを表します。`{model}` はモデルの名前です。URL が
+  `{model}:{method}` で終わる vendor（Google）では、`path` に `{method}` も書き、`methods` で vendor
+  のメソッド名を gateway での名前に読み替えます。この処理は、このパッケージの
+  [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route)
+  という関数が行い、これらの項目はその引数そのものです。
+- `headers` と `query` は、gateway がすべてのリクエストに求めるものを足します。`{env:名前}` は、
+  その provider のモデルが求められるたびに、名前から探した値に置き換わります。`baseURL`、`apiKey`、
+  `headers`、`query`、`options` の中で使え、`Bearer {env:ACME_API_KEY}` のように、長い文字列の中にも
+  書けます。
+- route が複数あるときは、各モデルを `models` に書き、担当の `route` を示します。`slug` は、gateway の
+  URL 上の名前が ID と違う場合の名前です。`as`（この例では使っていません）は、設定での名前と違う場合に
+  vendor の SDK に渡す ID です。
 
-## バリデーション
+## 秘密の値
 
-`createCatalog` は設定を前もって検証します: プロバイダ・モデル ID の一意性、すべてのロールが
-実在するプロバイダ + モデルの組を参照していること、そしてゲートウェイプロバイダでは各モデルが
-`gateway` ブロックに実際に設定された `backend` キーを指名していること。すべてのオブジェクトは
-strict なので、未知のフィールドやタイプミスは黙って捨てられずに検証エラーになります。不正な
-入力は、すべての問題をパス付きで列挙した読みやすいエラーとして投げられます。
+既定では、`{env:名前}` は環境変数です。環境変数を受け取れないアプリ（デスクトップアプリ、Web ページ）は、
+`createCatalog` の `env` に自分の探し方を渡します。設定は同じものが使えます。鍵を設定にそのまま書くことも
+でき、設定画面が鍵を保存するアプリにはこの形が向いています。
 
-`$schema` キーは任意で、実行時には無視されます。`./node_modules/ai-sdk-catalog/schema.json`
-(またはバージョン付き CDN の URL)を指すようにすると、エディタでの検証と補完が効きます。
-このスキーマから生成されるフィールド単位の完全なドキュメントは[設定リファレンス](../reference/)に
-あります。
+この探し方が使われるのは `{env:名前}` だけです。vendor 本来の接続先で `apiKey` を書いていない provider
+は、vendor の SDK が自分の環境変数を読みます。そのため、shell の外でも使う設定には、鍵を名前で
+書いてください（`"apiKey": "{env:OPENAI_API_KEY}"`）。
+
+## 設定を重ねる
+
+`mergeConfigs` は、設定を重ねます。表は名前ごとに重ね、それ以外は後の値で置き換えます。
+
+利用者自身のマシンで動くプログラムでは、`ai-sdk-catalog/node` の `loadConfig` が、次の順にファイルを
+読みます。
+
+1. プロジェクトのファイル: 現在のディレクトリか、その上にある最も近い `ai-sdk-catalog.json`
+2. 引数で渡したファイル
+
+## 検証
+
+`createCatalog` は、設定を最初に検証します。すべての provider と route について、role が指しているか
+どうかにかかわらず、gateway の形に `baseURL` があること、その形を `route` が受け取れること
+（`path` に知らない placeholder がないこと、`{method}` のない `methods` がないこと）を確かめます。
+書かれたすべてのモデルとすべての role について、provider が存在すること、`route` が存在すること、
+モデルを受ける route が決まることを確かめます。すべてのオブジェクトは strict なので、知らない
+フィールドや綴りの誤りは、黙って捨てられずに検証で失敗します。不正な設定には、すべての問題を場所と
+ともに並べた、読みやすいエラーが投げられます。
+
+`$schema` のキーは任意で、実行時には無視されます。`./node_modules/ai-sdk-catalog/schema.json`
+（またはバージョンを固定した CDN の URL）を指すと、JSON の設定でエディタの検証と補完が使えます。
+そのスキーマから生成したフィールドごとの説明が、[設定リファレンス](../reference/)です。

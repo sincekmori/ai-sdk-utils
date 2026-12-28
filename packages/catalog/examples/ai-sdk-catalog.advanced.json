@@ -1,8 +1,10 @@
 {
   "$schema": "../schema.json",
-  "providers": [
-    {
-      "id": "openai",
+  "providers": {
+    "openai": {
+      "options": {
+        "organization": "{env:OPENAI_ORGANIZATION}"
+      },
       "settings": {
         "temperature": 0.7,
         "maxOutputTokens": 128000,
@@ -12,12 +14,8 @@
           }
         }
       },
-      "models": [
-        {
-          "id": "gpt-6-astra"
-        },
-        {
-          "id": "gpt-6-luna",
+      "models": {
+        "gpt-6-luna": {
           "settings": {
             "temperature": 0.2,
             "providerOptions": {
@@ -27,87 +25,70 @@
             }
           }
         }
-      ]
+      }
     },
-    {
-      "id": "anthropic",
-      "models": [
-        {
-          "id": "claude-sonnet-5-5",
+    "anthropic": {
+      "models": {
+        "claude-sonnet-5-5": {
           "settings": {
             "temperature": 1
           }
         }
-      ]
+      }
     },
-    {
-      "id": "fireworks",
-      "vendor": {
-        "id": "openai-compatible",
-        "baseURL": "https://api.fireworks.ai/inference/v1",
-        "apiKey": {
-          "envVarName": "FIREWORKS_API_KEY"
-        },
-        "name": "fireworks",
-        "supportsStructuredOutputs": true
+    "fireworks": {
+      "vendor": "openai",
+      "baseURL": "https://api.fireworks.ai/inference/v1",
+      "apiKey": "{env:FIREWORKS_API_KEY}",
+      "api": "chat"
+    },
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "headers": {
+        "Authorization": "Bearer {env:ACME_API_KEY}",
+        "Ocp-Apim-Subscription-Key": "{env:ACME_SUBSCRIPTION_KEY}"
       },
-      "models": [
-        {
-          "id": "accounts/fireworks/models/gpt-oss-120b"
-        }
-      ]
-    },
-    {
-      "id": "acme",
-      "gateway": {
-        "baseURL": "https://gateway.example.com/v1",
-        "apiKey": {
-          "envVarName": "ACME_API_KEY"
+      "query": {
+        "api-version": "2026-01-01"
+      },
+      "routes": {
+        "claude-eu": {
+          "vendor": "anthropic",
+          "path": "eu/anthropic/{model}"
         },
-        "headers": {
-          "Authorization": "Bearer {apiKey}",
-          "Ocp-Apim-Subscription-Key": {
-            "envVarName": "ACME_SUBSCRIPTION_KEY"
-          }
+        "claude-us": {
+          "vendor": "anthropic",
+          "path": "us/anthropic/{model}"
         },
-        "query": {
-          "api-version": "2026-01-01"
-        },
-        "backends": {
-          "claude-eu": {
-            "vendor": "anthropic",
-            "pathTemplate": "eu/anthropic/{slug}"
-          },
-          "claude-us": {
-            "vendor": "anthropic",
-            "pathTemplate": "us/anthropic/{slug}"
-          },
-          "gemini": {
-            "vendor": "google",
-            "pathTemplate": "google/{slug}:{action}",
-            "actionMap": {
-              "streamGenerateContent": "customStreamGenerateContent"
-            }
+        "google": {
+          "path": "google/{model}:{method}",
+          "methods": {
+            "streamGenerateContent": "customStreamGenerateContent"
           }
         }
       },
-      "models": [
-        {
-          "id": "claude-opus-5-5",
-          "backend": "claude-eu"
+      "models": {
+        "claude-opus-5-5": {
+          "route": "claude-eu"
         },
-        {
-          "id": "gemini-3.8-flash",
-          "backend": "gemini",
+        "gemini-3.8-flash": {
+          "route": "google",
           "slug": "flash"
         }
-      ]
+      }
     }
-  ],
+  },
   "roles": {
     "chat": "anthropic:claude-sonnet-5-5",
     "search": "acme:gemini-3.8-flash",
     "summarize": "openai:gpt-6-luna",
-    "bulk": "fireworks:accounts/fireworks/models/gpt-oss-120b"
+    "bulk": "fireworks:accounts/fireworks/models/gpt-oss-120b",
+    "review": {
+      "model": "anthropic:claude-sonnet-5-5",
+      "settings": {
+        "temperature": 0
+      }
+    }
   }
 }

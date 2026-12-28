@@ -1,275 +1,324 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
-import type { LanguageModel } from "ai";
-import { describe, expect, it, vi } from "vitest";
+import { NoSuchModelError } from "@ai-sdk/provider";
+import { describe, expect, it } from "vitest";
 
-import { createCatalog } from "../src/catalog.ts";
-import { ConfigSchema } from "../src/schema.ts";
-import type { ModelEntry, ProviderOverride } from "../src/types.ts";
+import { type Catalog, type Config, createCatalog } from "../src/index.ts";
+import { type FakeVendor, fakeVendor, send } from "./fake-vendor.ts";
+import { type RecordedCall, recorder } from "./network.ts";
 
-// Behavioral config: every provider is backed by a resolve override, so the
-// catalog never touches a real SDK or the network for these tests.
-const config = ConfigSchema.parse({
-	providers: [
-		{
-			id: "openai",
-			models: [{ id: "gpt-6-luna", settings: { temperature: 0.7, maxOutputTokens: 128_000 } }],
-		},
-		{ id: "anthropic", models: [{ id: "claude-sonnet-5-5" }] },
-		{ id: "ollama", models: [{ id: "qwen3.8:27b", api: "chat" }] },
-	],
-	roles: {
-		chat: { provider: "anthropic", model: "claude-sonnet-5-5" },
-		summarize: { provider: "openai", model: "gpt-6-luna" },
-		local: { provider: "ollama", model: "qwen3.8:27b" },
-	},
-});
+// How a config becomes models, against a stand-in vendor: which vendor is
+// asked, for which model, with which settings. The options of createCatalog
+// are covered in options.test.ts, the real `@ai-sdk/*` vendors in
+// vendors.test.ts.
 
-// A fake handle so no network call is ever made; tagged so we can identify it.
-// specificationVersion "v3" so withSettings will wrap it when settings exist.
-const makeHandle = (providerId: string, modelId: string): LanguageModel =>
-	({
-		specificationVersion: "v3",
-		provider: providerId,
-		modelId,
-	}) as unknown as LanguageModel;
-
-// Resolve overrides that inject fake handles for every provider.
-const fakeOverrides = (
-	make: (providerId: string, modelId: string) => LanguageModel = makeHandle,
-): Record<string, ProviderOverride> => ({
-	openai: { resolve: (m): LanguageModel => make("openai", m.id) },
-	anthropic: { resolve: (m): LanguageModel => make("anthropic", m.id) },
-	ollama: { resolve: (m): LanguageModel => make("ollama", m.id) },
-});
-
-describe("createCatalog", () => {
-	it("indexes every model by its provider:model key with metadata intact", () => {
-		const catalog = createCatalog(config, { providers: fakeOverrides() });
-
-		expect([...catalog.meta.keys()].toSorted()).toStrictEqual([
-			"anthropic:claude-sonnet-5-5",
-			"ollama:qwen3.8:27b",
-			"openai:gpt-6-luna",
-		]);
-
-		const mini = catalog.meta.get("openai:gpt-6-luna");
-
-		expect(mini?.settings).toStrictEqual({ temperature: 0.7, maxOutputTokens: 128_000 });
-		expect(mini?.provider).toBe("openai");
-	});
-
-	it("modelForRole returns a handle and throws on an unknown role", () => {
-		const catalog = createCatalog(config, { providers: fakeOverrides() });
-		const model = catalog.modelForRole("chat") as unknown as { provider: string; modelId: string };
-
-		expect(model.provider).toBe("anthropic");
-		expect(model.modelId).toBe("claude-sonnet-5-5");
-		expect(() => catalog.modelForRole("nope")).toThrow(/Unknown role/u);
-	});
-
-	it("metaForRole returns the role's metadata", () => {
-		const catalog = createCatalog(config, { providers: fakeOverrides() });
-
-		expect(catalog.metaForRole("summarize")?.key).toBe("openai:gpt-6-luna");
-		expect(catalog.metaForRole("summarize")?.provider).toBe("openai");
-		expect(catalog.metaForRole("nope")).toBeUndefined();
-	});
-
-	it("resolves lazily and passes each model's full entry to its resolver", () => {
-		const openai = vi.fn((m: ModelEntry) => makeHandle("openai", m.id));
-		const anthropic = vi.fn((m: ModelEntry) => makeHandle("anthropic", m.id));
-		const ollama = vi.fn((m: ModelEntry) => makeHandle("ollama", m.id));
-		const catalog = createCatalog(config, {
-			providers: {
-				openai: { resolve: openai },
-				anthropic: { resolve: anthropic },
-				ollama: { resolve: ollama },
-			},
-		});
-
-		// Nothing is resolved until a handle is actually requested.
-		expect(openai).not.toHaveBeenCalled();
-
-		catalog.model("openai:gpt-6-luna");
-		catalog.model("anthropic:claude-sonnet-5-5");
-		catalog.model("ollama:qwen3.8:27b");
-
-		// The resolver receives the full model entry: id, key, api, settings, ...
-		expect(openai).toHaveBeenCalledWith(
-			expect.objectContaining({
-				id: "gpt-6-luna",
-				key: "openai:gpt-6-luna",
-				settings: { temperature: 0.7, maxOutputTokens: 128_000 },
-			}),
-		);
-		expect(anthropic).toHaveBeenCalledWith(
-			expect.objectContaining({ id: "claude-sonnet-5-5", provider: "anthropic" }),
-		);
-		// An explicit api is part of the entry, so the resolver can pick the surface.
-		expect(ollama).toHaveBeenCalledWith(
-			expect.objectContaining({ id: "qwen3.8:27b", api: "chat" }),
-		);
-	});
-
-	it("memoizes handles: a model is resolved once and the same handle is returned", () => {
-		let calls = 0;
-		const openai: ProviderOverride = {
-			resolve: (m): LanguageModel => {
-				calls += 1;
-				return makeHandle("openai", m.id);
-			},
-		};
-		const catalog = createCatalog(config, { providers: { ...fakeOverrides(), openai } });
-
-		const first = catalog.model("openai:gpt-6-luna");
-		const second = catalog.model("openai:gpt-6-luna");
-
-		expect(second).toBe(first);
-		expect(calls).toBe(1); // resolver invoked once, not per access
-	});
-
-	it("bakes config settings into the handle via middleware", () => {
-		// Return stable references so we can detect wrapping by identity.
-		const handles = new Map<string, LanguageModel>();
-		const make = (providerId: string, modelId: string): LanguageModel => {
-			const handle = makeHandle(providerId, modelId);
-			handles.set(`${providerId}:${modelId}`, handle);
-			return handle;
-		};
-		const catalog = createCatalog(config, { providers: fakeOverrides(make) });
-
-		// Model with settings is wrapped -> a different object than the resolver returned.
-		expect(catalog.model("openai:gpt-6-luna")).not.toBe(handles.get("openai:gpt-6-luna"));
-		// Model without settings is returned untouched -> same reference.
-		expect(catalog.model("anthropic:claude-sonnet-5-5")).toBe(
-			handles.get("anthropic:claude-sonnet-5-5"),
-		);
-	});
-
-	it("merges provider-level default settings with the model's own (model wins)", () => {
-		const merged = ConfigSchema.parse({
-			providers: [
-				{
-					id: "openai",
-					settings: {
-						temperature: 0.7,
-						maxOutputTokens: 128_000,
-						providerOptions: { openai: { reasoningEffort: "low" } },
-					},
-					models: [
-						{ id: "gpt-6-astra" },
-						{
-							id: "gpt-6-luna",
-							settings: {
-								temperature: 0.2,
-								providerOptions: { openai: { parallelToolCalls: false } },
-							},
-						},
-					],
+const gateway: Config = {
+	providers: {
+		acme: {
+			baseURL: "https://gateway.example.com/v1",
+			apiKey: "gateway-key",
+			headers: { "x-team": "docs" },
+			routes: {
+				google: {
+					path: "google/{model}:{method}",
+					methods: { streamGenerateContent: "customStreamGenerateContent" },
 				},
-			],
-			roles: { chat: { provider: "openai", model: "gpt-6-astra" } },
-		});
-		const catalog = createCatalog(merged, { providers: fakeOverrides() });
+				openai: { path: "openai/{model}", api: "chat", headers: { "x-route": "openai" } },
+			},
+			models: {
+				"gemini-3.8-flash": { route: "google" },
+				flash: { route: "google", as: "gemini-3.8-flash", slug: "flash-latest" },
+				"gpt-6-astra": { route: "openai", cost: { input: 1, output: 2 } },
+			},
+		},
+		openai: {},
+	},
+	roles: { fast: "acme:gemini-3.8-flash", smart: "acme:gpt-6-astra" },
+};
 
-		expect(catalog.meta.get("openai:gpt-6-astra")?.settings).toStrictEqual({
-			temperature: 0.7,
-			maxOutputTokens: 128_000,
-			providerOptions: { openai: { reasoningEffort: "low" } },
-		});
-		expect(catalog.meta.get("openai:gpt-6-luna")?.settings).toStrictEqual({
-			temperature: 0.2, // model overrides
-			maxOutputTokens: 128_000, // inherited
-			providerOptions: { openai: { reasoningEffort: "low", parallelToolCalls: false } }, // merged
-		});
+const configWith = (api: string): Config => ({ providers: { openai: { api } } });
+
+function setup(config: Config = gateway): {
+	ai: Catalog;
+	google: FakeVendor;
+	openai: FakeVendor;
+	calls: RecordedCall[];
+} {
+	const google = fakeVendor("google");
+	const openai = fakeVendor("openai", ["chat", "responses"]);
+	const { calls, fetch } = recorder();
+	const vendors = { google: google.factory, openai: openai.factory };
+	return { ai: createCatalog(config, { vendors, fetch }), google, openai, calls };
+}
+
+describe("asking for a model", () => {
+	it("by role gives the model the role points at", () => {
+		const { ai, google } = setup();
+
+		expect(ai("fast").modelId).toBe("gemini-3.8-flash");
+		expect(google.asked).toHaveLength(1);
 	});
 
-	it("model(key) resolves an explicit address, including ids with colons", () => {
-		const catalog = createCatalog(config, { providers: fakeOverrides() });
-		const model = catalog.model("ollama:qwen3.8:27b") as unknown as { modelId: string };
+	it("by address gives that provider's model", () => {
+		const { ai, openai } = setup();
 
-		expect(model.modelId).toBe("qwen3.8:27b");
-		expect(() => catalog.model("openai:nope")).toThrow(/Unknown model/u);
+		expect(ai("openai:gpt-6-luna").provider).toBe("openai.languageModel");
+		expect(openai.asked[0]?.modelId).toBe("gpt-6-luna");
 	});
 
-	it("resolves the string role shorthand, splitting at the first colon", () => {
-		const shorthand = ConfigSchema.parse({
-			providers: [{ id: "ollama", models: [{ id: "qwen3.8:27b", api: "chat" }] }],
-			roles: { local: "ollama:qwen3.8:27b" },
+	it("by a role written as a table gives the model the table names", () => {
+		const { ai } = setup({
+			providers: { openai: {} },
+			roles: { review: { model: "openai:gpt-6-luna", settings: { temperature: 0 } } },
 		});
-		const catalog = createCatalog(shorthand, { providers: fakeOverrides() });
 
-		expect(catalog.roles.local?.key).toBe("ollama:qwen3.8:27b");
-		expect(catalog.metaForRole("local")?.id).toBe("qwen3.8:27b");
-
-		const model = catalog.modelForRole("local") as unknown as { modelId: string };
-
-		expect(model.modelId).toBe("qwen3.8:27b");
+		expect(ai("review").modelId).toBe("gpt-6-luna");
 	});
 
-	it("throws for a provider that is neither a built-in vendor nor has a resolve override", () => {
-		const cfg = ConfigSchema.parse({
-			providers: [{ id: "ollama", models: [{ id: "qwen3.8:27b" }] }],
-			roles: { local: { provider: "ollama", model: "qwen3.8:27b" } },
-		});
+	it("splits an address at the first colon, so a model id may hold more", () => {
+		const { ai, openai } = setup();
 
-		expect(() => createCatalog(cfg)).toThrow(/not a built-in vendor/u);
+		ai("openai:qwen3.8:27b");
+
+		expect(openai.asked[0]?.modelId).toBe("qwen3.8:27b");
 	});
 
-	it("validates its input: raw objects work, invalid ones throw a prettified error", () => {
-		const catalog = createCatalog({
-			providers: [{ id: "openai", models: [{ id: "gpt-6-astra" }] }],
-			roles: { chat: { provider: "openai", model: "gpt-6-astra" } },
-		});
+	it("works through languageModel, embeddingModel and imageModel alike", () => {
+		const { ai, openai } = setup();
 
-		expect(catalog.metaForRole("chat")?.id).toBe("gpt-6-astra");
-		expect(() => createCatalog({ providers: [], roles: {} })).toThrow(/✖/u);
+		ai.languageModel("openai:gpt-6-astra");
+		ai.embeddingModel("openai:text-embedding-3-small");
+		ai.imageModel("openai:gpt-image-2");
+
+		expect(openai.asked.map((asked) => asked.method)).toStrictEqual([
+			"languageModel",
+			"embeddingModel",
+			"imageModel",
+		]);
+	});
+
+	it("fails as the AI SDK's own providers do for a role or a provider that is not there", () => {
+		const { ai } = setup();
+
+		expect(() => ai("careful")).toThrow(NoSuchModelError);
+		expect(() => ai("careful")).toThrow('No role "careful".');
+		expect(() => ai("mistral:mistral-large")).toThrow(
+			'No provider "mistral" for "mistral:mistral-large".',
+		);
+	});
+
+	it("does not take an inherited property name for a role or a provider", () => {
+		const { ai } = setup();
+
+		expect(() => ai("constructor")).toThrow('No role "constructor".');
+		expect(() => ai("toString:m")).toThrow('No provider "toString" for "toString:m".');
+	});
+
+	it("takes for an address only what has the form of one", () => {
+		const { ai } = setup();
+
+		expect(() => ai("openai:")).toThrow('No role "openai:".');
+		expect(() => ai.describe(":gpt-6-astra")).toThrow('No role ":gpt-6-astra".');
 	});
 });
 
-describe("requiredRoles", () => {
-	it("throws at startup listing every missing required role", () => {
-		expect(() =>
-			createCatalog(config, {
-				providers: fakeOverrides(),
-				requiredRoles: ["chat", "default", "fallback"],
-			}),
-		).toThrow(/"default", "fallback"/u);
+describe("the vendor that is asked", () => {
+	it("is the one named after the route for a provider with routes", () => {
+		const { ai, google, openai } = setup();
+
+		ai("acme:gemini-3.8-flash");
+		ai("acme:gpt-6-astra");
+
+		expect(google.asked).toHaveLength(1);
+		expect(openai.asked).toHaveLength(1);
 	});
 
-	it("builds when every required role is assigned, with role names narrowed", () => {
-		const catalog = createCatalog(config, {
-			providers: fakeOverrides(),
-			requiredRoles: ["chat", "local"],
-		});
+	it("is the one `vendor` names", () => {
+		const { ai, openai } = setup({ providers: { proxy: { vendor: "openai" } } });
 
-		// metaForRole drops `undefined` for declared roles: no `?.` needed here.
-		expect(catalog.metaForRole("chat").key).toBe("anthropic:claude-sonnet-5-5");
-		expect(catalog.roles.local.key).toBe("ollama:qwen3.8:27b");
+		ai("proxy:gpt-6-astra");
 
-		const model = catalog.modelForRole("local") as unknown as { modelId: string };
-
-		expect(model.modelId).toBe("qwen3.8:27b");
-	});
-
-	it("rejects undeclared role names at compile time, still throwing at runtime", () => {
-		const catalog = createCatalog(config, {
-			providers: fakeOverrides(),
-			requiredRoles: ["chat"],
-		});
-
-		// @ts-expect-error -- a typo is not a declared role
-		expect(() => catalog.modelForRole("chatt")).toThrow(/Unknown role/u);
+		expect(openai.asked).toHaveLength(1);
 	});
 });
 
-describe("catalog.provider(key)", () => {
-	it("returns undefined for a resolver-backed provider and for an unknown key", () => {
-		const catalog = createCatalog(config, { providers: fakeOverrides() });
+describe("a provider without a gateway layout", () => {
+	it("gets the vendor's factory called with nothing of the catalog's own", () => {
+		const { ai, openai } = setup({
+			providers: { openai: { apiKey: "key", options: { organization: "org" } } },
+		});
 
-		expect(catalog.provider("ollama:qwen3.8:27b")).toBeUndefined();
-		expect(catalog.provider("openai:nope")).toBeUndefined();
+		ai("openai:gpt-6-astra");
+
+		expect(openai.asked[0]?.settings).toMatchObject({ organization: "org", apiKey: "key" });
+		expect(openai.asked.map((asked) => Object.keys(asked.settings).toSorted())).toStrictEqual([
+			["apiKey", "fetch", "organization"],
+		]);
+	});
+
+	it("keeps its base URL as it is", () => {
+		const { ai, openai } = setup({
+			providers: { local: { vendor: "openai", baseURL: "http://localhost:11434/v1" } },
+		});
+
+		ai("local:qwen3.8:27b");
+
+		expect(openai.asked[0]?.settings.baseURL).toBe("http://localhost:11434/v1");
+	});
+});
+
+describe("a provider with routes", () => {
+	it("places each model on its route's path", async () => {
+		const { ai, google, openai, calls } = setup();
+
+		ai("acme:gemini-3.8-flash");
+		ai("acme:gpt-6-astra");
+		await send(google.asked[0], "/models/gemini-3.8-flash:streamGenerateContent?alt=sse");
+		await send(openai.asked[0], "/chat/completions");
+
+		expect(calls.map((call) => call.url)).toStrictEqual([
+			"https://gateway.example.com/v1/google/gemini-3.8-flash:customStreamGenerateContent?alt=sse",
+			"https://gateway.example.com/v1/openai/gpt-6-astra/chat/completions",
+		]);
+	});
+
+	it("hands the provider's fields to every route, with the route's own on top", () => {
+		const { ai, google, openai } = setup();
+
+		ai("acme:gemini-3.8-flash");
+		ai("acme:gpt-6-astra");
+
+		expect(google.asked[0]?.settings.apiKey).toBe("gateway-key");
+		expect(google.asked[0]?.settings.headers).toStrictEqual({ "x-team": "docs" });
+		expect(openai.asked[0]?.settings.headers).toStrictEqual({
+			"x-team": "docs",
+			"x-route": "openai",
+		});
+	});
+
+	it("gives the vendor's SDK the id in `as` and the gateway the name in `slug`", async () => {
+		const { ai, google, calls } = setup();
+
+		expect(ai("acme:flash").modelId).toBe("gemini-3.8-flash");
+
+		await send(google.asked[0], "/models/gemini-3.8-flash:generateContent");
+
+		expect(calls.map((call) => call.url)).toStrictEqual([
+			"https://gateway.example.com/v1/google/flash-latest:generateContent",
+		]);
+	});
+
+	it("refuses a model it cannot tell the route of", () => {
+		const { ai } = setup();
+
+		expect(() => ai("acme:gpt-6-luna")).toThrow(
+			'Provider "acme": several routes could serve "gpt-6-luna": list it under "models" with its "route" (google, openai).',
+		);
+	});
+});
+
+describe("the api of a model", () => {
+	it("is the method of that name on the vendor's provider", () => {
+		const { ai } = setup(configWith("chat"));
+
+		expect(ai("openai:gpt-6-astra").provider).toBe("openai.chat");
+	});
+
+	it("can be named for one model, over its route's", () => {
+		const { ai } = setup({
+			providers: { openai: { api: "chat", models: { "gpt-6-luna": { api: "responses" } } } },
+		});
+
+		expect(ai("openai:gpt-6-luna").provider).toBe("openai.responses");
+		expect(ai("openai:gpt-6-astra").provider).toBe("openai.chat");
+	});
+
+	it("is refused when the vendor's provider has no such method", () => {
+		const { ai } = setup(configWith("messages"));
+
+		expect(() => ai("openai:gpt-6-astra")).toThrow(
+			new TypeError('"openai:gpt-6-astra": the vendor "openai" has no "messages" API.'),
+		);
+	});
+});
+
+describe("what the config says about a model", () => {
+	it("tells what the config says about the model behind a role", () => {
+		const { ai } = setup();
+
+		expect(ai.describe("smart")).toStrictEqual({
+			key: "acme:gpt-6-astra",
+			provider: "acme",
+			model: "gpt-6-astra",
+			route: "openai",
+			vendor: "openai",
+			as: "gpt-6-astra",
+			slug: "gpt-6-astra",
+			api: "chat",
+			cost: { input: 1, output: 2 },
+		});
+	});
+
+	it("is a copy each time, so changing it changes nothing in the catalog", () => {
+		const { ai } = setup();
+
+		expect(ai.describe("smart").cost).toStrictEqual({ input: 1, output: 2 });
+		expect(ai.describe("smart").cost).not.toBe(ai.describe("smart").cost);
+	});
+
+	it("asks no vendor for anything", () => {
+		const { ai, google } = setup();
+
+		ai.describe("acme:flash");
+
+		expect(google.asked).toHaveLength(0);
+	});
+});
+
+describe("the names in a config", () => {
+	it("are those of its providers and of its roles", () => {
+		const { ai } = setup();
+
+		expect(ai.providers()).toStrictEqual(["acme", "openai"]);
+		expect(ai.roles()).toStrictEqual(["fast", "smart"]);
+	});
+
+	it("are the addresses of the models it lists, of one provider or of all", () => {
+		const { ai } = setup();
+		const ofAcme = ["acme:gemini-3.8-flash", "acme:flash", "acme:gpt-6-astra"];
+
+		expect(ai.configuredModels("acme")).toStrictEqual(ofAcme);
+		expect(ai.configuredModels("openai")).toStrictEqual([]);
+		expect(ai.configuredModels()).toStrictEqual(ofAcme);
+	});
+
+	it("include a model that only a role points at, once", () => {
+		const { ai } = setup({
+			providers: { openai: { models: { "gpt-6-luna": {} } }, google: {} },
+			roles: {
+				chat: "openai:gpt-6-astra",
+				again: { model: "openai:gpt-6-astra" },
+				summarize: "openai:gpt-6-luna",
+				search: "google:gemini-3.8-flash",
+			},
+		});
+
+		expect(ai.configuredModels("openai")).toStrictEqual([
+			"openai:gpt-6-luna",
+			"openai:gpt-6-astra",
+		]);
+		expect(ai.configuredModels()).toStrictEqual([
+			"openai:gpt-6-luna",
+			"openai:gpt-6-astra",
+			"google:gemini-3.8-flash",
+		]);
+	});
+
+	it("are not asked of a provider that is not there", () => {
+		const { ai } = setup();
+
+		expect(() => ai.configuredModels("mistral")).toThrow('No provider "mistral".');
+		expect(() => ai.configuredModels("constructor")).toThrow('No provider "constructor".');
 	});
 });

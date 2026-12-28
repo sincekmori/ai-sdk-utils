@@ -1,206 +1,271 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+	type EmbeddingModelV4,
+	type ImageModelV4,
+	type LanguageModelV4,
+	NoSuchModelError,
+	type ProviderV4,
+} from "@ai-sdk/provider";
 import type { FetchFunction } from "@ai-sdk/provider-utils";
-import type { LanguageModel } from "ai";
-import * as z from "zod";
+import { defaultSettingsMiddleware, wrapLanguageModel } from "ai";
 
-import { defaultCostOf } from "./costs.ts";
-import { createDirectRuntime, createGatewayRuntime, type ProviderRuntime } from "./gateway.ts";
-import { parseRoleRef, vendorBlockOf } from "./invariants.ts";
-import { type Config, ConfigSchema, type ModelKey, type Provider } from "./schema.ts";
-import { mergeSettings, withSettings } from "./settings.ts";
-import type {
-	Catalog,
-	CatalogOptions,
-	ModelEntry,
-	ProviderOverride,
-	RoleEntry,
-	RoleMeta,
-} from "./types.ts";
-import { isVendor } from "./vendors.ts";
+import { type Config, follow, namedModels, parseConfig } from "./config.ts";
+import { modelCosts } from "./costs.ts";
+import { envFields, fillEnv, fromEnvironment, type Lookup } from "./env.ts";
+import { route } from "./route.ts";
+import {
+	type ModelCost,
+	type ModelKey,
+	ModelKeySchema,
+	type ModelSettings,
+	type Route,
+	spelledOut,
+} from "./schema.ts";
+import { defined, merge, own } from "./tables.ts";
+
+type ModelType = "embeddingModel" | "imageModel" | "languageModel";
 
 /**
- * Builds one provider's runtime from its config and any override. A `resolve`
- * override replaces the runtime entirely (it looks entries up lazily, once
- * `meta` is fully indexed); otherwise the config decides between the gateway
- * and the direct runtime, with the override's `fetch` (then the global one) as
- * the base fetch.
+ * A vendor's provider factory, such as `createOpenAI` or `createGoogle`. Any
+ * function that takes settings and returns an AI SDK provider fits.
  */
-function createProviderRuntime(
-	provider: Provider,
-	context: {
-		override: ProviderOverride | undefined;
-		globalFetch: FetchFunction | undefined;
-		meta: Map<ModelKey, ModelEntry>;
-	},
-): ProviderRuntime {
-	const { override, globalFetch, meta } = context;
-	const baseFetch = override?.fetch ?? globalFetch;
-	if (override?.resolve) {
-		const { resolve } = override;
-		return {
-			resolve: (modelId): LanguageModel => {
-				const entry = meta.get(`${provider.id}:${modelId}`);
-				if (!entry) {
-					throw new Error(`Unknown model "${provider.id}:${modelId}".`);
-				}
-				return resolve(entry);
-			},
-		};
-	}
-	if (provider.gateway) {
-		return createGatewayRuntime(provider.id, provider.gateway, {
-			models: provider.models,
-			baseFetch,
-		});
-	}
-	const block = vendorBlockOf(provider);
-	const vendor = block?.id ?? provider.id;
-	if (!isVendor(vendor)) {
-		throw new Error(
-			`Provider "${provider.id}" is not a built-in vendor (resolved vendor "${vendor}"). Set "vendor" to a supported vendor, add a "gateway" block, or pass a "resolve" override in createCatalog options.`,
-		);
-	}
-	return createDirectRuntime(
-		vendor,
-		{
-			baseURL: block?.baseURL,
-			apiKey: block?.apiKey,
-			name: block?.name,
-			headers: block?.headers,
-			query: block?.query,
-			supportsStructuredOutputs: block?.supportsStructuredOutputs,
-			includeUsage: block?.includeUsage,
-		},
-		baseFetch,
-	);
+export type VendorFactory = (settings: never) => ProviderV4;
+
+/** Options for {@link createCatalog}. */
+export interface CatalogOptions {
+	/**
+	 * The vendors this app can speak to, by the name a config's `vendor` uses.
+	 * A config can only reach what is listed here, so list every vendor the app
+	 * is meant to support, not only the ones it uses today.
+	 */
+	vendors: Readonly<Record<string, VendorFactory>>;
+	/**
+	 * Finds the value of a `{env:NAME}` in the config. Default: the environment
+	 * variable of that name. An app without environment variables (a GUI app, a
+	 * web page) passes its own, backed by wherever it keeps secrets. It is called
+	 * each time a model is asked for, once for every `{env:NAME}` of its provider.
+	 */
+	env?: Lookup;
+	/** The fetch every provider's requests are sent with. It sees the final URL. */
+	fetch?: FetchFunction;
+	/** Roles the app depends on. A config that lacks one, or cannot serve it, is refused at once. */
+	requiredRoles?: readonly string[];
+}
+
+/** What the config says about one model. */
+export interface ModelInfo {
+	/** Its address, `"provider:model"`. */
+	key: ModelKey;
+	provider: string;
+	model: string;
+	/** The route that serves it, when its provider has routes. */
+	route?: string;
+	vendor: string;
+	/** The id the vendor's SDK is given. */
+	as: string;
+	/** Its name in the gateway's URL. */
+	slug: string;
+	api?: string;
+	/**
+	 * The effective default call settings: the provider's, with the model's on
+	 * top, and the role's on top of those when the model was asked for by role.
+	 */
+	settings?: ModelSettings;
+	/**
+	 * Its price sheet: the config's `cost`, or else the one models.dev lists for
+	 * the vendor and `as` (a snapshot that ships with this package).
+	 */
+	cost?: ModelCost;
+}
+
+/**
+ * A standard AI SDK provider over everything a config describes. A model is
+ * asked for by role (`"fast"`) or by address (`"openai:gpt-6-astra"`), through
+ * a direct call or `languageModel`, `embeddingModel` and `imageModel`.
+ */
+export interface Catalog extends ProviderV4 {
+	(id: string): LanguageModelV4;
+	/** What the config says about the model behind a role or an address. */
+	describe(id: string): ModelInfo;
+	/** The names of the config's providers. */
+	providers(): string[];
+	/** The names of the config's roles. */
+	roles(): string[];
+	/**
+	 * The addresses of the models the config names, of one provider or of all:
+	 * the ones listed under `models`, then the ones only a role points at. A
+	 * model needs no naming to be used, so this is not all a provider serves.
+	 */
+	configuredModels(provider?: string): ModelKey[];
 }
 
 /**
  * Builds a {@link Catalog} from a config.
  *
- * The config is validated here at runtime — the `Config` parameter type is for
- * editor completion when authoring configs in code, but data parsed from JSON
- * passes straight in and gets the same checks. Invalid input throws a readable
- * error listing every issue with its path. Roles the app depends on can be
- * declared via {@link CatalogOptions.requiredRoles}; they are verified here too.
+ * The config is validated here, at run time: the `Config` type is for editor
+ * completion when a config is written in code, and data parsed from a file gets
+ * the same checks. Invalid input throws one readable error that lists every
+ * issue with its path.
  *
- * Metadata is indexed eagerly; model handles are resolved on first access and
- * memoized. Resolution is lazy so a provider's API key is only needed when one
- * of its models is actually used — listing a provider you never call costs
- * nothing, and building the catalog never reads a key or hits the network.
+ * Nothing else happens until a model is asked for: no key is read, no vendor is
+ * touched and no request is made. So a config may hold providers this app never
+ * uses, whose key it lacks or whose vendor it does not provide.
+ *
+ * @example
+ * ```ts
+ * import { createGoogle } from "@ai-sdk/google";
+ * import { createOpenAI } from "@ai-sdk/openai";
+ * import { generateText } from "ai";
+ * import { createCatalog } from "ai-sdk-catalog";
+ *
+ * const ai = createCatalog(config, {
+ *   vendors: { google: createGoogle, openai: createOpenAI },
+ * });
+ *
+ * await generateText({ model: ai("fast"), prompt: "Hello!" }); // a role
+ * await generateText({ model: ai("openai:gpt-6-astra"), prompt: "Hello!" }); // an address
+ * ```
  */
-export function createCatalog<const Role extends string = string>(
-	config: Config,
-	options: CatalogOptions<Role> = {},
-): Catalog<Role> {
-	const parsed = ConfigSchema.safeParse(config);
-	if (!parsed.success) {
-		// ZodError#message is a raw JSON dump; prettifyError renders each issue
-		// with its path in a single readable block.
-		throw new Error(z.prettifyError(parsed.error));
+export function createCatalog(config: Config, options: CatalogOptions): Catalog {
+	const parsed = parseConfig(config);
+	if (parsed.config === undefined) {
+		throw new Error(parsed.problem);
 	}
-	const cfg = parsed.data;
-	const meta = new Map<ModelKey, ModelEntry>();
-	const runtimeByProvider = new Map<string, ProviderRuntime>();
+	const { providers, roles = {} } = parsed.config;
+	const { vendors, env = fromEnvironment } = options;
 
-	for (const provider of cfg.providers) {
-		runtimeByProvider.set(
-			provider.id,
-			createProviderRuntime(provider, {
-				override: options.providers?.[provider.id],
-				globalFetch: options.fetch,
-				meta,
-			}),
-		);
-
-		for (const m of provider.models) {
-			const key: ModelKey = `${provider.id}:${m.id}`;
-			const settings = mergeSettings(provider.settings, m.settings);
-			const entry: ModelEntry = { ...m, provider: provider.id, key };
-			if (settings) {
-				entry.settings = settings;
-			}
-			if (entry.cost === undefined) {
-				// No cost in the config -> the embedded models.dev sheet, if known.
-				const cost = defaultCostOf(provider, m);
-				if (cost) {
-					entry.cost = cost;
-				}
-			}
-			meta.set(key, entry);
+	/** Follows a role or an address to its model and the route that serves it. */
+	const find = (id: string, modelType: ModelType): { info: ModelInfo; fields: Route } => {
+		const missing = (message: string): NoSuchModelError =>
+			new NoSuchModelError({ modelId: id, modelType, message });
+		// What has the form of an address is one. Anything else is a role, which
+		// may bring settings of its own.
+		const role = ModelKeySchema.safeParse(id).success ? id : own(roles, id);
+		if (role === undefined) {
+			throw missing(`No role "${id}".`);
 		}
-	}
-
-	const handles = new Map<ModelKey, LanguageModel>();
-	const model = (key: ModelKey): LanguageModel => {
-		const cached = handles.get(key);
-		if (cached !== undefined) {
-			return cached;
+		const { model: key, settings: ofRole } = spelledOut(role);
+		const found = follow(providers, key);
+		if (typeof found === "string") {
+			throw missing(found);
 		}
-		const entry = meta.get(key);
-		if (!entry) {
-			throw new Error(`Unknown model "${key}".`);
-		}
-		const runtime = runtimeByProvider.get(entry.provider);
-		if (!runtime) {
-			throw new Error(`No runtime for provider "${entry.provider}".`);
-		}
-		const handle = withSettings(runtime.resolve(entry.id, entry.api), entry.settings);
-		handles.set(key, handle);
-		return handle;
+		const { providerId, modelId, provider, name, fields, model } = found;
+		const vendor = fields.vendor ?? name ?? providerId;
+		const as = model?.as ?? modelId;
+		const info = defined<ModelInfo>({
+			key: `${providerId}:${modelId}`,
+			provider: providerId,
+			model: modelId,
+			route: name,
+			vendor,
+			as,
+			slug: model?.slug ?? modelId,
+			api: model?.api ?? fields.api,
+			settings: merge(merge(provider.settings, model?.settings), ofRole) as
+				| ModelSettings
+				| undefined,
+			cost: model?.cost ?? own(own(modelCosts, vendor), as),
+		});
+		return { info, fields };
 	};
 
-	// The underlying AI SDK provider instance behind a model (for provider-native
-	// tools/embeddings). Caller supplies the concrete vendor type as `P`.
-	// eslint-disable-next-line typescript/no-unnecessary-type-parameters -- P is a caller-supplied cast target
-	const providerInstance = <P = unknown>(key: ModelKey): P | undefined => {
-		const entry = meta.get(key);
-		if (!entry) {
-			return undefined;
+	/** The app's factory for a vendor, or the reason `needing` cannot be served. */
+	const factoryOf = (vendor: string, needing: string): ((settings: object) => ProviderV4) => {
+		const factory = own(vendors, vendor);
+		if (factory === undefined) {
+			throw new Error(
+				`${needing} needs the vendor "${vendor}", which this app does not provide (it provides: ${Object.keys(vendors).join(", ")}).`,
+			);
 		}
-		const instance: unknown = runtimeByProvider.get(entry.provider)?.instance?.(entry.id);
-		return instance as P | undefined;
+		return factory as (settings: object) => ProviderV4;
 	};
 
-	const roles: Record<string, RoleEntry> = {};
-	for (const [role, ref] of Object.entries(cfg.roles)) {
-		const target = parseRoleRef(ref);
-		const key: ModelKey = `${target.provider}:${target.model}`;
-		const entry = meta.get(key);
-		// entry is guaranteed by Config validation; the guard keeps types honest.
-		if (!entry) {
-			throw new Error(`Unknown model "${key}".`);
+	/** The vendor's provider for one model: through `route` when the config describes a gateway. */
+	const providerOf = (info: ModelInfo, fields: Route): ProviderV4 => {
+		const factory = factoryOf(info.vendor, `"${info.key}"`);
+		// `{env:NAME}` is for where a value from outside may stand: an address, a
+		// key, a header, a query value, an option of the vendor. The shape of the
+		// layout (`path`, `methods`) and the names are read as written.
+		const { path, methods } = fields;
+		const stated = Object.fromEntries(envFields.map((field) => [field, fields[field]])) as Route;
+		const filled = fillEnv(stated, env, (name) => {
+			throw new Error(
+				`Provider "${info.provider}" needs "${name}", but no value was found for it.`,
+			);
+		});
+		const { baseURL, apiKey, headers, query, options: extra } = filled;
+		const settings = defined({
+			...extra,
+			baseURL,
+			// An endpoint of its own with no key gets an empty key: the vendor's SDK
+			// must not fall back to its own environment variable, whose key is
+			// another's.
+			apiKey: apiKey ?? (baseURL === undefined ? undefined : ""),
+			headers,
+			fetch: options.fetch,
+		});
+		if (baseURL === undefined || (path === undefined && query === undefined)) {
+			return factory(settings);
 		}
-		roles[role] = { key, meta: entry };
-	}
+		const models = { [info.as]: info.slug };
+		return route(factory, { ...settings, baseURL, path, methods, query, models });
+	};
 
-	const missing = (options.requiredRoles ?? []).filter((role) => roles[role] === undefined);
+	const languageModel = (id: string): LanguageModelV4 => {
+		const { info, fields } = find(id, "languageModel");
+		const { api = "languageModel", settings } = info;
+		const provider = providerOf(info, fields);
+		const create: unknown = Reflect.get(provider, api);
+		if (typeof create !== "function") {
+			throw new TypeError(`"${info.key}": the vendor "${info.vendor}" has no "${api}" API.`);
+		}
+		const model = Reflect.apply(create, provider, [info.as]) as LanguageModelV4;
+		// The config's default call settings, which a call can still override.
+		return settings === undefined
+			? model
+			: wrapLanguageModel({ model, middleware: defaultSettingsMiddleware({ settings }) });
+	};
+	const embeddingModel = (id: string): EmbeddingModelV4 => {
+		const { info, fields } = find(id, "embeddingModel");
+		return providerOf(info, fields).embeddingModel(info.as);
+	};
+	const imageModel = (id: string): ImageModelV4 => {
+		const { info, fields } = find(id, "imageModel");
+		return providerOf(info, fields).imageModel(info.as);
+	};
+
+	const configuredModels = (providerId?: string): ModelKey[] => {
+		if (providerId !== undefined && own(providers, providerId) === undefined) {
+			throw new Error(`No provider "${providerId}".`);
+		}
+		const keys = namedModels(parsed.config);
+		return providerId === undefined ? keys : keys.filter((key) => key.startsWith(`${providerId}:`));
+	};
+
+	const required = options.requiredRoles ?? [];
+	const missing = required.filter((role) => own(roles, role) === undefined);
 	if (missing.length > 0) {
 		throw new Error(
 			`Config roles are missing ${missing.map((role) => `"${role}"`).join(", ")} required by createCatalog's "requiredRoles".`,
 		);
 	}
+	for (const role of required) {
+		factoryOf(find(role, "languageModel").info.vendor, `Role "${role}"`);
+	}
 
-	return {
-		meta,
-		roles,
-		model,
-		modelForRole(role): LanguageModel {
-			const entry: RoleEntry | undefined = roles[role];
-			if (entry === undefined) {
-				throw new Error(`Unknown role "${role}".`);
-			}
-			return model(entry.key);
-		},
-		metaForRole(role): RoleMeta<Role> {
-			// RoleMeta's non-undefined branch is sound: `requiredRoles` presence
-			// was verified right after the roles were built.
-			return roles[role]?.meta;
-		},
-		provider: providerInstance,
-	};
+	return Object.assign((id: string): LanguageModelV4 => languageModel(id), {
+		specificationVersion: "v4" as const,
+		languageModel,
+		embeddingModel,
+		imageModel,
+		// A copy: what `find` gives is the config's own, and the price table's.
+		describe: (id: string): ModelInfo => structuredClone(find(id, "languageModel").info),
+		providers: (): string[] => Object.keys(providers),
+		roles: (): string[] => Object.keys(roles),
+		configuredModels,
+	});
 }
 
 // Re-exported so callers can type a custom `CatalogOptions.fetch` without

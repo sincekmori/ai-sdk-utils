@@ -6,323 +6,196 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import buildConfigJsonSchema from "../scripts/generate-schema.ts";
-import { createCatalog } from "../src/catalog.ts";
-import { type Config, ConfigSchema } from "../src/schema.ts";
+import { type Config, ConfigSchema, createCatalog } from "../src/index.ts";
 
-// Loose shapes so negative tests can mutate freely; createCatalog validates.
-interface RawModel {
-	id: string;
-	api?: string;
-	backend?: string;
-	slug?: string;
-	settings?: Record<string, unknown>;
-	cost?: Record<string, unknown>;
-}
-interface RawVendor {
-	id?: string;
-	baseURL?: string;
-	apiKey?: unknown;
-	headers?: Record<string, unknown>;
-	query?: Record<string, string>;
-}
-interface RawGateway {
-	baseURL?: string;
-	apiKey?: unknown;
-	headers?: Record<string, unknown>;
-	query?: Record<string, string>;
-	backends: Record<string, Record<string, unknown>>;
-}
-interface RawProvider {
-	id: string;
-	vendor?: string | RawVendor;
-	gateway?: RawGateway;
-	models: RawModel[];
-}
-interface RawConfig {
-	providers: RawProvider[];
-	roles: Record<string, string | { provider: string; model: string }>;
-}
+// What a config may and may not say. `issues` gives each problem as
+// "path: message", so a test names exactly the one it is about.
 
-// A minimal, fully valid config reused across tests: plain + gateway provider.
-const valid: RawConfig = {
-	providers: [
-		{
-			id: "openai",
-			models: [{ id: "gpt-6-astra", settings: { temperature: 0.7, maxOutputTokens: 128_000 } }],
-		},
-		{
-			id: "acme",
-			gateway: {
-				baseURL: "https://gateway.example.com/v1",
-				backends: { anthropic: { vendor: "anthropic", pathTemplate: "anthropic/{slug}" } },
-			},
-			models: [{ id: "claude-sonnet-5-5", backend: "anthropic" }],
-		},
-	],
-	roles: {
-		chat: { provider: "acme", model: "claude-sonnet-5-5" },
-		summarize: { provider: "openai", model: "gpt-6-astra" },
-	},
-};
+const issues = (config: unknown): string[] =>
+	(ConfigSchema.safeParse(config).error?.issues ?? []).map(
+		(issue) => `${issue.path.join(".")}: ${issue.message}`,
+	);
 
-const clone = <T>(value: T): T => structuredClone(value);
+const gateway = { baseURL: "https://gateway.example.com", path: "openai/{model}" };
 
-// The gateway block of the second provider, known to exist in `valid`.
-// eslint-disable-next-line typescript/no-non-null-assertion -- the fixture always has it
-const gatewayOf = (config: RawConfig): RawGateway => config.providers[1].gateway!;
+const undecided = (model: string): string =>
+	`Provider "acme": several routes could serve "${model}": list it under "models" with its "route" (google, openai).`;
 
-// The validation error message for `data`, or "" if it validated.
-const errorOf = (data: unknown): string => {
-	try {
-		createCatalog(data as Config);
-		return "";
-	} catch (error) {
-		return (error as Error).message;
-	}
-};
+const readExample = (name: string): Promise<string> =>
+	readFile(`./examples/ai-sdk-catalog.${name}`, "utf8");
 
-describe("config schema", () => {
-	it("parses a valid config", () => {
-		expect(() => ConfigSchema.parse(valid)).not.toThrow();
+describe("a config", () => {
+	it("needs nothing but providers", () => {
+		expect(issues({ providers: { openai: {} } })).toStrictEqual([]);
 	});
 
-	it("keeps call settings on the model", () => {
-		const parsed = ConfigSchema.parse(valid);
-
-		expect(parsed.providers[0]?.models[0]?.settings).toStrictEqual({
-			temperature: 0.7,
-			maxOutputTokens: 128_000,
-		});
+	it("is refused for a key it does not know, wherever that is", () => {
+		expect(issues({ providers: { openai: { apiKy: "typo" } }, rols: {} })).toStrictEqual([
+			'providers.openai: Unrecognized key: "apiKy"',
+			': Unrecognized key: "rols"',
+		]);
+		expect(
+			issues({ providers: { openai: { models: { "gpt-6-astra": { temperature: 1 } } } } }),
+		).toStrictEqual(['providers.openai.models.gpt-6-astra: Unrecognized key: "temperature"']);
 	});
 
-	it("allows omitting settings", () => {
-		const parsed = ConfigSchema.parse(valid);
-
-		expect(parsed.providers[1]?.models[0]?.settings).toBeUndefined();
-	});
-
-	it("keeps the cost sheet on the model and exposes it via meta", () => {
-		const config = clone(valid);
-		config.providers[0].models[0].cost = { input: 1.25, output: 10, cacheRead: 0.125 };
-		const catalog = createCatalog(config as unknown as Config);
-
-		expect(catalog.meta.get("openai:gpt-6-astra")?.cost).toStrictEqual({
-			input: 1.25,
-			output: 10,
-			cacheRead: 0.125,
-		});
-	});
-
-	it("rejects cost entries that cannot be real prices", () => {
-		const bad = clone(valid);
-		bad.providers[0].models[0].cost = { input: 1.25, prompt: 1.25 }; // not a billing bucket
-
-		expect(errorOf(bad)).not.toBe("");
-
-		bad.providers[0].models[0].cost = { output: -1 }; // prices are nonnegative
-
-		expect(errorOf(bad)).not.toBe("");
-
-		bad.providers[0].models[0].cost = { output: 1500 }; // a per-1K unit mix-up
-
-		expect(errorOf(bad)).toContain("USD per 1 MILLION tokens");
-	});
-
-	it("rejects an unknown api value", () => {
-		const bad = clone(valid);
-		bad.providers[0].models[0].api = "bogus";
-
-		expect(errorOf(bad)).not.toBe("");
-	});
-
-	it("rejects unknown keys instead of silently dropping them", () => {
-		const bad = clone(valid) as RawConfig & {
-			providers: (RawProvider & Record<string, unknown>)[];
-		};
-		bad.providers[0].apiKeyEnvVarName = "OPENAI_API_KEY"; // pre-0.7 field
-
-		expect(errorOf(bad)).toContain("apiKeyEnvVarName");
-	});
-
-	// --- Invariants ---------------------------------------------------------
-
-	it("invariant 1: rejects duplicate provider ids", () => {
-		const bad = clone(valid);
-		bad.providers.push(clone(valid.providers[0]));
-
-		expect(errorOf(bad)).toContain("Duplicate provider id");
-	});
-
-	it("invariant 2: rejects duplicate model ids within a provider", () => {
-		const bad = clone(valid);
-		bad.providers[0].models.push(clone(valid.providers[0].models[0]));
-
-		expect(errorOf(bad)).toContain("Duplicate model id");
-	});
-
-	it("invariant 3a: rejects a role referencing an unknown provider", () => {
-		const bad = clone(valid);
-		bad.roles.chat = { provider: "mistral", model: "claude-sonnet-5-5" };
-
-		expect(errorOf(bad)).toContain("unknown provider");
-	});
-
-	it("invariant 3b: rejects a role referencing an unknown model", () => {
-		const bad = clone(valid);
-		bad.roles.chat = { provider: "acme", model: "claude-ghost" };
-
-		expect(errorOf(bad)).toContain("unknown model");
-	});
-
-	it('invariant 4: rejects ":" in a provider id (it would break the role shorthand)', () => {
-		const bad = clone(valid);
-		bad.providers[0].id = "open:ai";
-		bad.roles.summarize = { provider: "open:ai", model: "gpt-6-astra" };
-
-		expect(errorOf(bad)).toContain('must not contain ":"');
-	});
-
-	// --- Roles: string shorthand and object form ------------------------------
-
-	it("accepts the string shorthand and splits it at the first colon", () => {
-		const ok = clone(valid);
-		ok.roles.chat = "acme:claude-sonnet-5-5";
-
-		expect(errorOf(ok)).toBe("");
-	});
-
-	it("validates the shorthand's target like the object form", () => {
-		const bad = clone(valid);
-		bad.roles.chat = "acme:claude-ghost";
-
-		expect(errorOf(bad)).toContain("unknown model");
-
-		const badProvider = clone(valid);
-		badProvider.roles.chat = "mistral:claude-sonnet-5-5";
-
-		expect(errorOf(badProvider)).toContain("unknown provider");
-	});
-
-	it("rejects a shorthand with no colon", () => {
-		const bad = clone(valid);
-		bad.roles.chat = "claude-sonnet-5-5";
-
-		expect(errorOf(bad)).not.toBe("");
-	});
-
-	// --- Vendor / gateway coherence ----------------------------------------
-
-	it("requires a backend on a gateway provider's models", () => {
-		const bad = clone(valid);
-		delete bad.providers[1].models[0].backend;
-
-		expect(errorOf(bad)).toContain('must set a "backend"');
-	});
-
-	it("rejects a backend key not configured in the gateway block", () => {
-		const bad = clone(valid);
-		bad.providers[1].models[0].backend = "openai";
-
-		expect(errorOf(bad)).toContain("is not configured");
-	});
-
-	it("rejects a backend on a plain (non-gateway) provider", () => {
-		const bad = clone(valid);
-		bad.providers[0].models[0].backend = "openai";
-
-		expect(errorOf(bad)).toContain('has no "gateway" block');
-	});
-
-	it("rejects vendor alongside a gateway block", () => {
-		const bad = clone(valid);
-		bad.providers[1].vendor = "anthropic";
-
-		expect(errorOf(bad)).toContain('both "vendor" and "gateway"');
-	});
-
-	it("requires baseURL for a direct openai-compatible provider", () => {
-		const bad: RawConfig = {
-			providers: [{ id: "compat", vendor: "openai-compatible", models: [{ id: "m" }] }],
-			roles: { r: { provider: "compat", model: "m" } },
+	it("has no colon in the name of a provider, a route or a role", () => {
+		const config = {
+			providers: { "a:b": {}, acme: { ...gateway, routes: { "c:d": {} } } },
+			roles: { "e:f": "acme:gpt-6-astra" },
 		};
 
-		expect(errorOf(bad)).toContain("baseURL");
+		expect(issues(config)).toStrictEqual([
+			'providers.a:b: A name must not contain ":".',
+			'providers.acme.routes.c:d: A name must not contain ":".',
+			'roles.e:f: A name must not contain ":".',
+		]);
 	});
 
-	// --- Headers / query ------------------------------------------------------
+	it("points each role at a provider:model, as text or as the model of a table", () => {
+		const roles = { fast: "gpt-6-astra", empty: "openai:", review: { model: "gpt-6-astra" } };
 
-	it("accepts headers and query on a vendor block, a gateway, and a backend", () => {
-		const ok = clone(valid);
-		ok.providers[0].vendor = {
-			apiKey: { envVarName: "OPENAI_API_KEY" },
-			headers: {
-				"x-team-id": "platform",
-				"api-key": "{apiKey}",
-				"Ocp-Apim-Subscription-Key": { envVarName: "APIM_KEY" },
-			},
-			query: { "api-version": "2026-01-01" },
+		expect(issues({ providers: { openai: {} }, roles })).toStrictEqual([
+			'roles.fast: expected "provider:model"',
+			'roles.empty: expected "provider:model"',
+			'roles.review.model: expected "provider:model"',
+		]);
+	});
+
+	it("says what is wrong with a role that is neither", () => {
+		const roles = {
+			number: 5,
+			noModel: { settings: { temperature: 0 } },
+			wrongInside: { model: "openai:gpt-6-astra", settings: { temperature: "cold" } },
+			typo: { model: "openai:gpt-6-astra", setings: {} },
 		};
-		const gateway = gatewayOf(ok);
-		gateway.apiKey = { envVarName: "ACME_API_KEY" };
-		gateway.headers = { Authorization: "Bearer {apiKey}" };
-		gateway.query = { "api-version": "2026-01-01" };
-		gateway.backends.anthropic.headers = { "x-route": "anthropic" };
 
-		expect(errorOf(ok)).toBe("");
+		expect(issues({ providers: { openai: {} }, roles })).toStrictEqual([
+			'roles.number: expected "provider:model", or a table with "model"',
+			"roles.noModel: model: Invalid input: expected string, received undefined",
+			"roles.wrongInside: settings.temperature: Invalid input: expected number, received string",
+			'roles.typo: Unrecognized key: "setings"',
+		]);
 	});
 
-	it("rejects {apiKey} in a vendor block's headers without a key to substitute", () => {
-		const bad = clone(valid);
-		bad.providers[0].vendor = { headers: { Authorization: "Bearer {apiKey}" } };
+	it("refuses a price no model could have", () => {
+		const cost = { input: 1200, output: -1 };
 
-		expect(errorOf(bad)).toContain("{apiKey}");
-	});
-
-	// --- Gateway backends -----------------------------------------------------
-
-	it("rejects a gateway pathTemplate missing the {slug} placeholder", () => {
-		const bad = clone(valid);
-		gatewayOf(bad).backends.anthropic.pathTemplate = "anthropic/fixed";
-
-		expect(errorOf(bad)).toContain("{slug}");
-	});
-
-	it('requires {action} in a "google" backend\'s pathTemplate', () => {
-		const bad = clone(valid);
-		gatewayOf(bad).backends.anthropic = { vendor: "google", pathTemplate: "google/{slug}" };
-
-		expect(errorOf(bad)).toContain("{action}");
-	});
-
-	it('rejects actionMap on a non-"google" backend', () => {
-		const bad = clone(valid);
-		gatewayOf(bad).backends.anthropic.actionMap = { a: "b" };
-
-		expect(errorOf(bad)).toContain("actionMap");
-	});
-
-	it("rejects a backend without a vendor", () => {
-		const bad = clone(valid);
-		delete gatewayOf(bad).backends.anthropic.vendor;
-
-		expect(errorOf(bad)).toContain("vendor");
+		expect(issues({ providers: { openai: { models: { m: { cost } } } } })).toStrictEqual([
+			"providers.openai.models.m.cost.input: unrealistically large — prices are USD per 1 MILLION tokens",
+			"providers.openai.models.m.cost.output: Too small: expected number to be >=0",
+		]);
 	});
 });
 
-describe("shipped examples and schema.json", () => {
-	it.each([
-		"./examples/ai-sdk-catalog.minimal.json",
-		"./examples/ai-sdk-catalog.standard.json",
-		"./examples/ai-sdk-catalog.advanced.json",
-	])("%s builds a catalog as-is", async (path) => {
-		const raw: unknown = JSON.parse(await readFile(path, "utf8"));
-		const catalog = createCatalog(raw as Config);
+describe("what a config refers to", () => {
+	it("must be there: a role's provider, a model's route", () => {
+		const config = {
+			providers: { acme: { ...gateway, routes: { openai: {} }, models: { m: { route: "gpt" } } } },
+			roles: { fast: "mistral:mistral-large", review: { model: "cohere:command" } },
+		};
 
-		expect(catalog.meta.size).toBeGreaterThan(0);
-		expect(catalog.roles.chat).toBeDefined();
+		expect(issues(config)).toStrictEqual([
+			'providers.acme.models.m: Provider "acme": "m" names the route "gpt", which is not under "routes".',
+			'roles.fast: No provider "mistral" for "mistral:mistral-large".',
+			'roles.review.model: No provider "cohere" for "cohere:command".',
+		]);
 	});
 
-	it("keeps the shipped schema.json in sync with the Zod schema", async () => {
+	it("must say which route serves a model when there are several", () => {
+		const routes = {
+			google: { path: "google/{model}:{method}" },
+			openai: { path: "openai/{model}" },
+		};
+		const config = {
+			providers: { acme: { baseURL: gateway.baseURL, routes, models: { listed: {} } } },
+			roles: { fast: "acme:unlisted", smart: "acme:listed" },
+		};
+
+		// Once each, where it is written: the listed model answers for itself, so
+		// the role that points at it (`smart`) does not repeat it.
+		expect(issues(config)).toStrictEqual([
+			`providers.acme.models.listed: ${undecided("listed")}`,
+			`roles.fast: ${undecided("unlisted")}`,
+		]);
+	});
+
+	it("has a slug only where there is a path for it", () => {
+		const config = { providers: { openai: { models: { "gpt-6-astra": { slug: "astra" } } } } };
+
+		expect(issues(config)).toStrictEqual([
+			'providers.openai.models.gpt-6-astra: "slug" is the model\'s name in a "path", but its route has none.',
+		]);
+	});
+});
+
+describe("each place a config describes", () => {
+	const layout = { path: "openai/{model}", query: { "api-version": "2026-01-01" } };
+
+	it("needs a base URL for a gateway layout, whether or not a model points there", () => {
+		const config = {
+			providers: {
+				bare: { vendor: "openai", ...layout },
+				onProvider: { baseURL: gateway.baseURL, routes: { openai: layout } },
+				onRoute: { routes: { openai: { ...layout, baseURL: gateway.baseURL }, google: layout } },
+			},
+		};
+
+		expect(issues(config)).toStrictEqual([
+			'providers.bare: "path", "query" describe a gateway, so a "baseURL" is needed.',
+			'providers.onRoute.routes.google: "path", "query" describe a gateway, so a "baseURL" is needed.',
+		]);
+	});
+
+	it("has a layout `route` takes, checked before any model is asked for", () => {
+		const config = {
+			providers: {
+				typo: { vendor: "google", baseURL: gateway.baseURL, path: "google/{modle}:{method}" },
+				renamed: {
+					vendor: "google",
+					baseURL: gateway.baseURL,
+					methods: { streamGenerateContent: "customStreamGenerateContent" },
+				},
+			},
+		};
+
+		expect(issues(config)).toStrictEqual([
+			'providers.typo: Unknown placeholder "{modle}" in path "google/{modle}:{method}": only "{model}" and "{method}" are filled in.',
+			'providers.renamed: "methods" renames the "{method}" of the path, but "" has none.',
+		]);
+	});
+
+	it("keeps out of `options` what has a field of its own", () => {
+		const options = { baseURL: "https://elsewhere.example.com", apiKey: "k", organization: "org" };
+
+		expect(issues({ providers: { openai: { options } } })).toStrictEqual([
+			'providers.openai.options: "baseURL", "apiKey" cannot be an option: it is a field of its own.',
+		]);
+	});
+
+	it("reports such an option where it is written, once, however many routes take it over", () => {
+		const acme = { ...gateway, options: { fetch: "mine" }, routes: { google: {}, openai: {} } };
+
+		expect(issues({ providers: { acme } })).toStrictEqual([
+			'providers.acme.options: "fetch" cannot be an option: it is a field of its own.',
+		]);
+	});
+});
+
+describe("the shipped examples", () => {
+	it.each(["minimal.json", "standard.json", "advanced.json"])(
+		"%s is a valid config",
+		async (name) => {
+			const config = JSON.parse(await readExample(name)) as Config;
+			const ai = createCatalog(config, { vendors: {} });
+
+			expect(ai.describe("chat").model).toBeTypeOf("string");
+		},
+	);
+});
+
+describe("the shipped schema.json", () => {
+	it("is in sync with the Zod schema", async () => {
 		// Guards the committed (and published) schema.json against drifting from
 		// src/schema.ts; regenerate with `pnpm generate-schema && pnpm format`.
 		const committed: unknown = JSON.parse(await readFile("./schema.json", "utf8"));

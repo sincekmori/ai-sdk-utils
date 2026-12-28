@@ -1,355 +1,422 @@
 # ai-sdk-catalog
 
-> Manage [Vercel AI SDK](https://ai-sdk.dev) providers, models, and roles from one declarative config — direct vendors or your own LLM gateway, batteries included.
+> Describe [Vercel AI SDK](https://ai-sdk.dev) providers, gateway layouts, and roles in one config file, and get a standard provider back.
 
-Keep the answer to "which provider has which models, with what limits" in one place instead of scattered across code.
-Reference models by **role** (`"chat"`, `"fast"`, `"summarize"`) so you can swap the underlying model without touching app code.
+An app should not know where its models live.
+With `ai-sdk-catalog` the app says which vendors it can speak to and asks for models by **role** (`"chat"`, `"fast"`).
+Everything else is data: which providers there are, how a gateway lays out its URLs, which model a role points at.
+So the same build reaches OpenAI directly on one machine and a gateway on another, and only the config differs.
 
-A provider resolves in one of three ways, and they all coexist in the same config:
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogle } from "@ai-sdk/google";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
 
-- **direct** — a bundled `@ai-sdk/*` vendor used straight. `{ id: openai }` calls `@ai-sdk/openai` directly with `OPENAI_API_KEY`. A `vendor` block overrides the endpoint — that covers OpenAI-compatible servers like Ollama too (`vendor: { id: openai, baseURL }`), still config-only.
-- **gateway** — add a `gateway` block describing your own LLM gateway's topology and tag each model with its `backend`; it routes there instead. No extra code.
-- **resolver** — a provider whose auth doesn't fit a bundled vendor or a bearer-token gateway (Amazon Bedrock, Google Vertex, Azure) is wired in code via `createCatalog(config, { providers })`.
+const ai = createCatalog(config, {
+  vendors: { anthropic: createAnthropic, google: createGoogle, openai: createOpenAI },
+});
+
+await generateText({ model: ai("chat"), prompt: "Hello!" }); // a role
+await generateText({ model: ai("openai:gpt-6-astra"), prompt: "Hello!" }); // an address
+```
+
+`ai` is a standard AI SDK provider, so nothing else in the app is specific to this package.
 
 ## Install
 
 ```bash
-npm install ai-sdk-catalog ai zod
+npm install ai-sdk-catalog ai
 ```
 
-The official `@ai-sdk/*` provider packages are bundled as dependencies (they share most of their transitive deps, so the marginal cost is small); `ai` is a peer dependency.
+Add the `@ai-sdk/*` package of every vendor your app is meant to support.
+`ai` is a peer dependency.
 
-## Usage
+## The config
 
-```ts
-import { readFile } from "node:fs/promises";
-
-import { generateText } from "ai";
-import { createCatalog } from "ai-sdk-catalog";
-
-// createCatalog validates the config itself — no separate parse/load step.
-const configText = await readFile("./ai-sdk-catalog.json", "utf8");
-const config = JSON.parse(configText);
-const catalog = createCatalog(config);
-
-const { text } = await generateText({
-  model: catalog.modelForRole("chat"),
-  prompt: "Invent a new holiday and describe its traditions.",
-  // No need to pass temperature here — the config's settings are already
-  // baked into the handle (see "Default call settings" below).
-});
-
-// Model metadata travels with the role.
-const meta = catalog.metaForRole("chat");
-console.log(meta?.id, meta?.provider, meta?.settings, meta?.cost);
-```
-
-### Config file
-
-One JSON file, every kind of provider:
+A config is plain data: JSON, or an object built in code.
 
 ```json
 {
-  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
-  "providers": [
-    {
-      "id": "openai",
-      "settings": { "temperature": 0.7 },
-      "models": [{ "id": "gpt-6-astra" }, { "id": "gpt-6-luna" }]
-    },
-    {
-      "id": "anthropic",
-      "models": [{ "id": "claude-sonnet-5-5" }]
-    },
-    {
-      "id": "acme",
-      "gateway": {
-        "baseURL": "https://gateway.example.com/v1",
-        "apiKey": { "envVarName": "ACME_API_KEY" },
-        "backends": {
-          "claude": { "vendor": "anthropic", "pathTemplate": "anthropic/{slug}" },
-          "gemini": {
-            "vendor": "google",
-            "pathTemplate": "google/{slug}:{action}",
-            "actionMap": { "streamGenerateContent": "customStreamGenerateContent" }
-          }
-        }
-      },
-      "models": [
-        { "id": "claude-opus-5-5", "backend": "claude" },
-        { "id": "gemini-3.8-flash", "backend": "gemini", "slug": "flash" }
-      ]
-    }
-  ],
+  "providers": {
+    "openai": {},
+    "anthropic": { "apiKey": "{env:MY_ANTHROPIC_KEY}" }
+  },
   "roles": {
     "chat": "anthropic:claude-sonnet-5-5",
-    "search": "acme:gemini-3.8-flash",
-    "cheap": { "provider": "openai", "model": "gpt-6-luna" }
+    "fast": "openai:gpt-6-luna"
   }
 }
 ```
 
-- `openai` and `anthropic` are **direct vendors**: the vendor defaults to `id`, so they call `@ai-sdk/openai` / `@ai-sdk/anthropic` straight, reading `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` out of the box. The `settings` block sets default call settings, inherited by every model of the provider.
-- `acme` is a **gateway provider**: the `gateway` block describes your gateway's topology (omit `apiKey` to read `AI_GATEWAY_API_KEY`; `{ "envVarName": ... }` reads any env var). `backends` live under keys of your choice — the same vendor can appear twice (e.g. two regions) — and each model names its backend by key.
-- `roles` map stable names to provider+model pairs — as the shorthand string `"provider:model"` (split at the first `:`, so model ids may contain colons) or the equivalent object form.
+`"openai": {}` is reached at the vendor's own endpoint, with the vendor SDK's own default key.
 
-The `$schema` line is optional — with it, your editor validates and autocompletes the file; `createCatalog` ignores the key. The package ships the schema as [`schema.json`](schema.json), so the `./node_modules/...` pointer above works right after `npm install` and always matches the installed version. Prefer a URL? Any npm CDN serves it, pinned per version:
+A provider is one place models are reached at, and a role points at a model by its address, `provider:model`.
+The address splits at the first `:`, so a model id may contain more (`ollama:gpt-oss:20b`).
+A role can also be a table that holds [call settings of its own](#default-call-settings).
+
+| Field      | Meaning                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------- |
+| `vendor`   | Which of the app's vendors speaks to this place. Left out, the name of the table: `"openai": {}` uses `openai`. |
+| `baseURL`  | The endpoint. Left out, the vendor's own.                                                                       |
+| `apiKey`   | The key. Left out at the vendor's own endpoint, the vendor SDK's default (such as `OPENAI_API_KEY`).            |
+| `headers`  | Extra request headers. A header named here wins over the SDK's own.                                             |
+| `path`     | Where a model lives below `baseURL` on a gateway: `{model}`, and `{method}` for a vendor like Google.           |
+| `methods`  | The gateway's names for the vendor's methods. Needs `{method}` in `path`.                                       |
+| `query`    | Query parameters set on every request to the gateway.                                                           |
+| `api`      | Which of the vendor's APIs serves language models, such as `chat`.                                              |
+| `options`  | The vendor factory's other settings, passed on as they are.                                                     |
+| `settings` | Default call settings (`temperature`, ...) of every model of the provider.                                      |
+| `routes`   | The vendors' APIs behind one gateway, each with the fields above.                                               |
+| `models`   | What there is to say about single models.                                                                       |
+
+Every object is strict: a key the schema does not know fails validation instead of being dropped.
+`createCatalog` validates the config itself, every provider and route in it whether or not a role points there, and throws one readable error listing every issue with its path.
+Ready-made configs at three sizes are in [`examples/`](examples/).
+
+### Another server that speaks OpenAI's API
+
+`vendor` names one of the factories the app passed in, so a provider can have any name.
+A server that speaks OpenAI's Chat Completions API, local or hosted, is reached with the OpenAI vendor at its own `baseURL`.
+
+```json
+{
+  "providers": {
+    "ollama": {
+      "vendor": "openai",
+      "baseURL": "http://localhost:11434/v1",
+      "api": "chat"
+    },
+    "fireworks": {
+      "vendor": "openai",
+      "baseURL": "https://api.fireworks.ai/inference/v1",
+      "apiKey": "{env:FIREWORKS_API_KEY}",
+      "api": "chat"
+    }
+  }
+}
+```
+
+`api` is the name of a method on the vendor's provider.
+Left out, the vendor's own default applies, which for `@ai-sdk/openai` is the Responses API, so a server that only has Chat Completions needs `"api": "chat"`.
+
+### Your own gateway
+
+A gateway speaks each vendor's protocol unchanged, but at its own URLs.
+`path`, `methods`, and `query` describe that layout.
+They are the options of [`route`](#without-a-config-route), the one function that does the work.
+When several vendors' APIs live behind one endpoint, each gets an entry under `routes`.
+
+```json
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "query": { "api-version": "2026-01-01" },
+      "routes": {
+        "google": {
+          "path": "google/{model}:{method}",
+          "methods": { "streamGenerateContent": "customStreamGenerateContent" }
+        },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "gemini-3.8-flash": { "route": "google" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:gpt-6-astra",
+    "search": "acme:gemini-3.8-flash"
+  }
+}
+```
+
+A route takes over the provider's fields and overrides the ones it states, tables merged key by key.
+Its vendor is `vendor`, or the route's name.
+With several routes, a model is listed under `models` with the `route` that serves it; with one route or none, models need no listing at all.
+
+### Models
+
+List a model only to say something about it.
+
+| Field      | Meaning                                                                     |
+| ---------- | --------------------------------------------------------------------------- |
+| `route`    | Which of the provider's routes serves it.                                   |
+| `as`       | The id the vendor's SDK is given, when the model goes by another name here. |
+| `slug`     | The model's name in the gateway's URL, when that differs.                   |
+| `api`      | The API for this model, over its route's.                                   |
+| `settings` | Default call settings, merged over the provider's.                          |
+| `cost`     | The model's price sheet.                                                    |
+
+`as` matters because vendor SDKs shape a request by the model id: a gateway's alias such as `flash-latest` should still be treated as `gemini-3.8-flash`.
+
+```json
+{
+  "providers": {
+    "acme": {
+      "models": {
+        "flash-latest": { "route": "google", "as": "gemini-3.8-flash" },
+        "claude-sonnet-5-5": { "route": "anthropic", "slug": "sonnet" }
+      }
+    }
+  }
+}
+```
+
+### Secrets
+
+`{env:NAME}` stands for a value looked up by name, each time a model of the provider is asked for.
+It works in `baseURL`, `apiKey`, `headers`, `query`, and `options`, inside a longer string too, such as `"Authorization": "Bearer {env:ACME_API_KEY}"`.
+
+By default the name is an environment variable.
+An app that gets none (a desktop app, a web page) passes its own lookup, and the same config works there:
+
+```ts
+const ai = createCatalog(config, { vendors, env: (name) => keychain.get(name) });
+```
+
+A lookup answers at once.
+A program that gets its keys from somewhere slow (the system keychain, another process) fetches them first, and `envNames(config)` says which: the names a config asks for, each once.
+
+```ts
+const values = await keychain.getAll(envNames(config));
+const ai = createCatalog(config, { vendors, env: (name) => values[name] });
+```
+
+The lookup only serves `{env:NAME}`.
+A provider without an `apiKey` at the vendor's own endpoint is left to the vendor's SDK, which reads its own environment variable, so a config meant to work outside a shell names its key: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+A provider with a `baseURL` and no `apiKey` is handed an empty key.
+The vendor's SDK is never left to fall back to its own environment variable there, because that key belongs to the vendor, not to your gateway.
+
+## What the app passes
+
+| Option          | Meaning                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `vendors`       | The vendor factories the app has, by the name a config's `vendor` uses. Required.          |
+| `env`           | The lookup for `{env:NAME}`. Default: environment variables.                               |
+| `requiredRoles` | Roles the app depends on. A config that lacks one, or cannot serve it, is refused at once. |
+| `fetch`         | The fetch every provider's requests are sent with.                                         |
+
+`vendors` is what makes a config enough to move an app: list every vendor the app is meant to support, not only the ones it uses today.
+Any function that takes settings and returns an AI SDK provider is a vendor, so Amazon Bedrock, Google Vertex, or a provider of your own fit the same way:
+
+```ts
+import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
+
+const ai = createCatalog(config, {
+  vendors: { openai: createOpenAI, bedrock: createAmazonBedrock },
+});
+```
+
+Nothing happens until a model is asked for: no key is read, no vendor is touched, no request is made.
+So a config may hold providers the app never uses.
+
+## What you get back
+
+`ai` is a standard AI SDK provider: `ai("chat")`, `ai.languageModel(...)`, `ai.embeddingModel(...)`, and `ai.imageModel(...)` each take a role or an address.
+It works wherever a provider does.
+
+```ts
+import { createProviderRegistry, generateText } from "ai";
+
+// As the AI SDK's default provider, a role is a plain string.
+globalThis.AI_SDK_DEFAULT_PROVIDER = ai;
+await generateText({ model: "chat", prompt: "Hello!" });
+
+// Or as one provider among others.
+const registry = createProviderRegistry({ ai, other });
+```
+
+`ai.describe("chat")` returns what the config says about the model behind a role or an address: its `key`, `provider`, `model`, `route`, `vendor`, the id the vendor's SDK is given (`as`), and its effective `settings` and `cost`.
+Vendor-native tools come from the vendor's package as usual (`google.tools.googleSearch({})`).
+
+The catalog also lists what its config names, for a settings screen or a model picker:
+
+```ts
+ai.providers(); // ["acme"]
+ai.roles(); // ["chat", "search"]
+ai.configuredModels("acme"); // ["acme:gemini-3.8-flash", "acme:gpt-6-astra"]
+```
+
+`configuredModels` gives the addresses of the models the config names, of one provider or, with no argument, of all: the ones listed under `models`, then the ones only a role points at.
+A model needs no naming to be used, so this is what the config says, not everything a provider serves.
+Each address goes into `ai(...)` or `ai.describe(...)`.
+
+## Layering configs
+
+`mergeConfigs` puts configs on top of each other: tables are merged key by key, and anything else is replaced by the later value.
+A config on top may be partial, so one that only names a role changes that role and nothing else.
+
+```ts
+import { createCatalog, mergeConfigs } from "ai-sdk-catalog";
+
+const ai = createCatalog(mergeConfigs(config, { roles: { chat: "acme:gpt-6-astra" } }), {
+  vendors,
+});
+```
+
+For programs on the user's own machine, `ai-sdk-catalog/node` finds and reads the files:
+
+```ts
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), { vendors });
+```
+
+`loadConfig` reads, in this order, each on top of the one before:
+
+1. the project's file: the nearest `ai-sdk-catalog.json` at or above the current directory,
+2. any files passed as `files`.
+
+The main entry never touches the file system, so it also runs in a browser.
+There, hand `createCatalog` an object from wherever you got it.
+
+## Default call settings
+
+`settings` sets AI SDK call parameters (`temperature`, `topP`, `maxOutputTokens`, `seed`, ...) from the config.
+They are baked into the model with the AI SDK's `defaultSettingsMiddleware`, so they apply to every call and can still be overridden per call.
+
+`settings` can sit on a provider (for all its models), on a model, and on a role.
+Each is put on top of the one before by the same rule as everything else: tables are merged key by key, and anything else is replaced.
+
+```json
+{
+  "providers": {
+    "openai": {
+      "settings": {
+        "temperature": 0.7,
+        "providerOptions": { "openai": { "reasoningEffort": "low" } }
+      },
+      "models": {
+        "gpt-6-luna": { "settings": { "temperature": 0.2 } }
+      }
+    }
+  },
+  "roles": {
+    "review": {
+      "model": "openai:gpt-6-luna",
+      "settings": { "temperature": 0 }
+    }
+  }
+}
+```
+
+`review` is a role written as a table: its model, and the settings of this use of it.
+A role's settings apply when the model is asked for by that role: `ai("review")`, not `ai("openai:gpt-6-luna")`.
+When configs are layered, a table put on top of a role written as an address replaces it, so that table names its `model` too.
+
+## Model prices
+
+A model's `cost` is its price sheet in the billing buckets of [models.dev](https://models.dev): USD per 1 million tokens for `input`, `output`, `cacheRead`, and `cacheWrite`.
+The catalog never computes with it; it is read back through `describe` for your own accounting.
+
+You rarely write it.
+The package ships a snapshot of models.dev, and a model without a `cost` gets the sheet for its vendor and the id the vendor's SDK is given.
+The match is exact: the vendor is looked up by the name models.dev gives it, and the id as the vendor spells it.
+The snapshot holds the language models of nine vendors (`anthropic`, `cohere`, `deepseek`, `google`, `groq`, `mistral`, `openai`, `perplexity`, `xai`); a model of any other vendor has a price only when its config states one.
+A model the snapshot does not list has no `cost`: an embedding or image model, for one, has a price only when its config states it.
+The snapshot itself is exported as `modelCosts`, by vendor and then by model id, each vendor's newest model first, for a program that offers the models it knows or shows their prices.
+The snapshot is as current as the release you installed, so pin a price in the config where exactness matters.
+A `cost` in the config always wins, and a price above $1,000 per 1M tokens fails validation as a unit mix-up.
+
+## Working on a config
+
+A program that edits configs (a settings screen, a linter) reads one by the same rules as `createCatalog`, without creating a catalog.
+
+```ts
+import { envNameOf, envRef, fillEnv, parseConfig, placesOf, splitAddress } from "ai-sdk-catalog";
+
+const checked = parseConfig(JSON.parse(text));
+if (checked.config === undefined) {
+  show(checked.problem); // one complaint a line, each with where it is
+}
+```
+
+| Function                    | What it gives                                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `parseConfig(data)`         | The config, or what stands against it in the words `createCatalog` throws.                                       |
+| `placesOf(config)`          | Each place a vendor is reached at (a provider, or each of its routes), with its vendor and its merged fields.    |
+| `splitAddress(address)`     | The provider and the model of `provider:model`.                                                                  |
+| `envRef(name)`              | `{env:NAME}`, as a config writes it.                                                                             |
+| `envNameOf(text)`           | The name, when a text is one `{env:NAME}` and nothing else.                                                      |
+| `fillEnv(value, env, miss)` | A value with every `{env:NAME}` in its strings filled in from a lookup; `miss` answers for a name with no value. |
+
+## Without a config: `route`
+
+The gateway handling is one function, and it works on its own.
+`route` takes a vendor's factory and a gateway's layout, and returns the vendor's own provider (same type, same methods) whose requests go to the gateway.
+
+```ts
+import { createGoogle } from "@ai-sdk/google";
+import { createOpenAI } from "@ai-sdk/openai";
+import { route } from "ai-sdk-catalog";
+
+const gateway = {
+  baseURL: "https://gateway.example.com/v1",
+  apiKey: process.env.GATEWAY_API_KEY,
+};
+
+const gpt = route(createOpenAI, { ...gateway, path: "openai/{model}", api: "chat" });
+const gemini = route(createGoogle, {
+  ...gateway,
+  path: "google/{model}:{method}",
+  methods: { streamGenerateContent: "customStreamGenerateContent" },
+});
+
+gpt("gpt-6-astra"); // POST .../openai/gpt-6-astra/chat/completions
+gemini("gemini-3.8-flash"); // POST .../google/gemini-3.8-flash:generateContent
+```
+
+| Option    | Meaning                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------ |
+| `baseURL` | The gateway's base URL. Required.                                                                |
+| `path`    | Where a model lives below `baseURL`: `{model}`, and `{method}` for a vendor like Google.         |
+| `methods` | The gateway's names for the vendor's methods, by the vendor's name. Needs `{method}` in `path`.  |
+| `models`  | The gateway's names for models, by the id you give the SDK. Only the URL changes.                |
+| `query`   | Query parameters set on every request to the gateway, such as `{ "api-version": "2026-01-01" }`. |
+| `api`     | Which of the vendor's APIs a direct call and `languageModel()` use, such as `"chat"`.            |
+| `fetch`   | The fetch every request is sent with. It sees the gateway's URL.                                 |
+
+Every other option is the vendor's own setting (`apiKey`, `headers`, ...) and reaches the vendor's factory unchanged.
+Always pass a key: without one, a vendor's SDK falls back to its own environment variable and would send that key to your gateway.
+
+A path without `{method}` goes in front of the vendor's own path, which fits a vendor that names the model in the request body (OpenAI, Anthropic).
+A path with `{method}` replaces the vendor's own, which fits a vendor whose URLs end in `{model}:{method}` (Google); the query string of the vendor's URL is kept.
+Either way only the URL changes: headers and body go out exactly as the vendor's SDK made them.
+
+Names and roles then come from the AI SDK itself, so an app that sets its providers up in code needs nothing else:
+
+```ts
+import { createProviderRegistry, customProvider } from "ai";
+
+const acme = customProvider({
+  languageModels: { fast: gemini("gemini-3.8-flash"), smart: gpt("gpt-6-astra") },
+  fallbackProvider: gpt,
+});
+const registry = createProviderRegistry({ acme });
+
+registry.languageModel("acme:fast");
+```
+
+A model's id and its name on the gateway become part of a URL, so both must be plain URL path text: anything else (`../`, `?`, a space) is refused before a request is made.
+The tests cover `@ai-sdk/openai`, `@ai-sdk/google`, and `@ai-sdk/anthropic`; any other factory that takes `baseURL` and `fetch` is routed the same way.
+
+## Editor support
+
+The package ships a JSON Schema for JSON configs.
+Point a `$schema` key at it and your editor validates and autocompletes the file; `createCatalog` ignores the key.
+
+```json
+{ "$schema": "./node_modules/ai-sdk-catalog/schema.json" }
+```
+
+Any npm CDN serves it too, pinned per version:
 
 ```json
 { "$schema": "https://cdn.jsdelivr.net/npm/ai-sdk-catalog@0.14.8/schema.json" }
 ```
-
-Ready-made configs at three sizes live in [`examples/`](examples/): minimal, standard, and advanced.
-
-`createCatalog` validates the config up front: provider/model id uniqueness, that every role references a real provider+model pair, and — for gateway providers — that each model names a `backend` key that the `gateway` block actually configures. Every object is strict, so an unknown or misspelled field fails validation instead of being silently dropped. Invalid input throws a readable error listing every issue with its path.
-
-**Prefer YAML?** The package deliberately ships no YAML dependency. YAML parses to the same plain object — bring your own parser and hand the result to `createCatalog`:
-
-```ts
-import { readFile } from "node:fs/promises";
-
-import { parse } from "yaml";
-
-const text = await readFile("./ai-sdk-catalog.yaml", "utf8");
-const config = parse(text);
-const catalog = createCatalog(config);
-```
-
-### Direct vendors
-
-A provider with no `gateway` block is a **direct vendor**.
-`vendor` names the backing `@ai-sdk/*` package — as a plain string (`"vendor": "anthropic"`) or a block with transport overrides — and defaults to `id`, so `{ id: openai }` is `@ai-sdk/openai`.
-The block's fields (all optional):
-
-- `id` — the vendor; defaults to the provider id.
-- `baseURL` — a custom endpoint (e.g. a proxy).
-- `apiKey` — the key: a literal string, or `{ "envVarName": "..." }` to read an env var. Omit to use the vendor SDK's own default (e.g. `OPENAI_API_KEY`).
-- `name` — metadata namespace for `openai-compatible`.
-- `supportsStructuredOutputs` / `includeUsage` — `openai-compatible` only: declare that the server supports JSON-schema structured outputs, and ask for usage in streaming responses (`stream_options: { include_usage: true }`).
-- `headers` / `query` — extra request headers and URL query parameters (see [Extra headers and query parameters](#extra-headers-and-query-parameters)).
-
-The `openai-compatible`-only fields (`name`, `supportsStructuredOutputs`, `includeUsage`) fail validation on any other vendor — they would be silently ignored otherwise.
-
-A model's `api` picks the call surface — `responses`, `chat`, or `completion`.
-Omit it for the vendor's default: **OpenAI and xAI default to the Responses API**, an OpenAI-compatible server to Chat Completions, and every other vendor to its single surface.
-Set `api: chat` when a gateway or server only speaks Chat Completions.
-`responses` and `completion` throw when the model is resolved on a vendor without that surface.
-`chat` throws on `xai`, whose bundled SDK implements the Responses API only; on a single-surface vendor it resolves to that one surface.
-To reach xAI models through a Chat Completions-only endpoint, declare it as `openai-compatible` — that vendor has no embedded price sheet, so write the model's `cost` yourself, and set `name: "xai"` to keep the `providerOptions.xai` namespace.
-
-Supported vendors: `anthropic`, `openai`, `openai-compatible`, `mistral`, `cohere`, `groq`, `xai`, `deepseek`, `perplexity`, `google`.
-The OpenAI-compatible family (Fireworks, Together, Cerebras, DeepInfra, Ollama, …) is covered by `openai-compatible`.
-Bedrock / Vertex / Azure are intentionally omitted — their bespoke cloud auth doesn't fit; wire them through a `resolve` override.
-
-```json
-{
-  "providers": [
-    {
-      "id": "fireworks",
-      "vendor": {
-        "id": "openai-compatible",
-        "baseURL": "https://api.fireworks.ai/inference/v1",
-        "apiKey": { "envVarName": "FIREWORKS_API_KEY" },
-        "name": "fireworks"
-      },
-      "models": [{ "id": "accounts/fireworks/models/gpt-oss-120b" }]
-    }
-  ]
-}
-```
-
-An OpenAI-compatible server defaults to Chat Completions, so the model's `api` can stay unset here.
-
-### Your own gateway
-
-Add a `gateway` block to route a provider through a single gateway endpoint, each model to the right upstream backend.
-`backends` is a map under keys of your choice; each entry names the `vendor` it speaks, so the same vendor can appear more than once (two regions, two api-versions), and each model picks its backend by key.
-An `openai-compatible` backend also accepts `name`, `supportsStructuredOutputs`, and `includeUsage`, with the same meaning as in a direct vendor block (and the same rule: rejected on other vendors).
-`{slug}` is the model's `slug` (falling back to its `id`); every vendor except `google` carries the model in the request body, so the path is fixed per backend and the slug is substituted at request time.
-For `google` the model is in the URL, which is rewritten to your layout — including the streaming/non-streaming action switch via `actionMap`.
-Regions and versions are just text in `baseURL` or a `pathTemplate`.
-
-### Extra headers and query parameters
-
-Enterprise gateways often need transport details beyond a bearer token — an APIM-style subscription-key header, tenant/routing headers, or a mandatory `?api-version=...` on every request.
-A direct provider's `vendor` block, the `gateway` block, and each gateway backend all accept:
-
-- `headers` — extra request headers, merged over the vendor SDK's own (a same-name header overrides the SDK's — e.g. an explicit `x-api-key`). A value is either a **literal string**, in which `{apiKey}` is replaced with the resolved API key, or **`{ "envVarName": "..." }`** to read it from an environment variable — as lazily as the key itself, when a model of the provider is first used.
-- `query` — query parameters appended to every request URL (for a gateway, after the path rewriting). A parameter already in the URL is overridden. Values are plain text — don't put secrets in URLs; use a header instead.
-
-```json
-{
-  "providers": [
-    {
-      "id": "acme",
-      "gateway": {
-        "baseURL": "https://gateway.example.com/v1",
-        "apiKey": { "envVarName": "ACME_API_KEY" },
-        "headers": {
-          "Authorization": "Bearer {apiKey}",
-          "Ocp-Apim-Subscription-Key": { "envVarName": "ACME_SUBSCRIPTION_KEY" }
-        },
-        "query": { "api-version": "2026-01-01" },
-        "backends": {
-          "claude": {
-            "vendor": "anthropic",
-            "pathTemplate": "anthropic/{slug}",
-            "headers": { "x-route": "anthropic" }
-          }
-        }
-      },
-      "models": [{ "id": "claude-opus-5-5", "backend": "claude" }]
-    }
-  ]
-}
-```
-
-Backend-level `headers` / `query` merge over the gateway-level ones (backend wins per name).
-The `Authorization` line covers gateways that authenticate every backend with a bearer token — including the `anthropic` backend, whose SDK would otherwise only send the key as `x-api-key`.
-
-### Provider-native features (tools, embeddings)
-
-`catalog.provider(key)` returns the underlying AI SDK provider instance behind a model — so you can reach vendor-native features the model handle doesn't carry: provider-executed tools, embeddings, image models, typed metadata.
-For a gateway model it's the sub-provider for that model's backend.
-Pass the vendor's provider type to get it back typed.
-
-```ts
-import type { GoogleGenerativeAIProvider } from "@ai-sdk/google";
-import { generateText } from "ai";
-
-const google = catalog.provider<GoogleGenerativeAIProvider>(
-  catalog.roles.search.key, // or an explicit "provider:model" key
-);
-
-await generateText({
-  model: catalog.modelForRole("search"),
-  tools: { web_search: google!.tools.googleSearch({}) },
-  prompt: "What changed recently?",
-});
-```
-
-Embeddings and image models are reached the same way, e.g. `catalog.provider<OpenAIProvider>(key)?.textEmbeddingModel("text-embedding-3-small")`.
-`provider(key)` returns `undefined` for a resolver-backed provider (it exposes no instance) or an unknown key.
-
-### In the browser (or any non-Node runtime)
-
-The package never touches the filesystem — `createCatalog` takes a plain object, so it runs anywhere. Hand it data from wherever you got it:
-
-```ts
-import { createCatalog } from "ai-sdk-catalog";
-
-const response = await fetch("/ai-sdk-catalog.json");
-const config = await response.json();
-const catalog = createCatalog(config);
-```
-
-### Default call settings
-
-Add a `settings` block to set AI SDK call parameters (`temperature`, `topP`, `maxOutputTokens`, `seed`, …) from the config.
-They are baked into the model handle via `defaultSettingsMiddleware`, so they apply to every `generateText`/`streamText` call automatically and can still be overridden per call.
-
-`settings` can sit on a **provider** (default for all its models) and/or on a **model**.
-The two are merged, with the model winning: scalar fields are overridden, and `providerOptions` is merged per provider namespace (so a model adds/overrides individual options without dropping the provider-level ones).
-
-```json
-{
-  "providers": [
-    {
-      "id": "openai",
-      "settings": {
-        "temperature": 0.7,
-        "maxOutputTokens": 128000,
-        "providerOptions": { "openai": { "reasoningEffort": "low" } }
-      },
-      "models": [
-        { "id": "gpt-6-astra" },
-        {
-          "id": "gpt-6-luna",
-          "settings": {
-            "temperature": 0.2,
-            "providerOptions": { "openai": { "parallelToolCalls": false } }
-          }
-        }
-      ]
-    }
-  ]
-}
-```
-
-Here `gpt-6-astra` inherits the provider defaults as-is. `gpt-6-luna` overrides `temperature` (while `maxOutputTokens` stays inherited), and its `providerOptions.openai` gains `parallelToolCalls: false` alongside the inherited `reasoningEffort: "low"`. `providerOptions` values are provider-specific and passed through untouched.
-
-`metaForRole(role)?.settings` returns the **effective** (merged) settings — exactly what is baked into the handle.
-
-### Model prices (`cost`)
-
-Every model's metadata carries a price sheet, in the billing buckets of [models.dev](https://models.dev) (the community model database): **USD per 1 million tokens**, one price per bucket — `input`, `output`, `cacheRead`, `cacheWrite` (spelled in this config's own camelCase; models.dev writes `cache_read`/`cache_write`).
-`input` prices the _non-cached_ input; cache reads and writes are their own buckets.
-
-**You rarely write it.** The package embeds a snapshot of the models.dev price sheets for every bundled vendor, and a model without an explicit `cost` gets the sheet matching its vendor and model id (a direct provider's vendor, or the backend's vendor for a gateway model).
-The match is exact: models.dev spells ids the way each vendor does, so a config using vendor ids matches as-is.
-Write a `cost` block only to pin or correct a price — an explicit value always wins:
-
-```json
-{
-  "providers": [
-    {
-      "id": "anthropic",
-      "models": [
-        {
-          "id": "claude-sonnet-5-5",
-          "cost": { "input": 2, "output": 10, "cacheRead": 0.2, "cacheWrite": 2.5 }
-        }
-      ]
-    }
-  ]
-}
-```
-
-Every field is optional, and a price no real model could have (above $1,000/1M — a per-token or per-1K unit mix-up) fails validation.
-The catalog never computes with it — it is declarative metadata, read back via `meta` / `metaForRole(role)?.cost` for your own cost accounting.
-Keep your token counts in the same four buckets and a run's cost is the plain dot product: Σ `tokens[bucket] × cost[bucket] / 1e6`.
-No sheet exists for a resolver provider or the `openai-compatible` vendor (the upstream is unknown), for a model id models.dev does not list, or for local and free models — there `cost` simply stays absent.
-The snapshot is regenerated from [models.dev](https://models.dev) as part of maintaining the package, so its prices are as current as the release you installed; pin prices in the config where exactness matters.
-
-### Required roles
-
-Declare the roles your app depends on, and `createCatalog` fails at startup when the config misses any of them — instead of at the first lookup deep inside the app:
-
-```ts
-const catalog = createCatalog(config, { requiredRoles: ["default", "fast"] });
-
-catalog.modelForRole("default"); // role names are typed now — a typo fails to compile
-const meta = catalog.metaForRole("fast"); // ModelEntry, no `undefined` to narrow away
-```
-
-The declared names flow into the catalog's type: `modelForRole` / `metaForRole` accept exactly those roles (with editor autocompletion), and `metaForRole` drops `undefined` from its result.
-Declare every role your app calls — the config may define more (for other consumers of the same file), but this catalog instance only types the declared ones.
-Nothing changes without the option: any role name is accepted at the type level, and unknown ones throw (or return `undefined`) at call time.
-
-### Per-provider overrides (resolvers, fetch)
-
-Most providers need no code: a vendor block (optionally with a `baseURL`, which covers OpenAI-compatible servers like Ollama) or a `gateway` block resolves from config alone.
-`createCatalog`'s `providers` option overrides single providers by id for the rest, with two knobs:
-
-- `resolve` — resolves the provider's models in code, replacing the config-driven runtime entirely. The escape hatch for a provider whose auth or transport fits neither a bundled vendor nor a bearer-token gateway, such as Amazon Bedrock (AWS SigV4), Google Vertex, or Azure. List it like any provider (no `vendor`/`gateway`) and wire just that one in code. An override always wins, so it can also stand in for a built-in vendor or a gateway provider. The resolver receives the full `ModelEntry` (id, `api`, effective settings, ...).
-- `fetch` — a base fetch for this provider only, winning over the global `fetch` option. The place to inject a short-lived OAuth token for one gateway without affecting the others.
-
-```ts
-import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
-import { createCatalog, type ProviderResolver } from "ai-sdk-catalog";
-
-// Bedrock authenticates with AWS SigV4 — not a bearer token — so it's wired here.
-const bedrock = createAmazonBedrock({ region: "us-east-1" });
-const bedrockResolver: ProviderResolver = (model) => bedrock(model.id);
-
-const catalog = createCatalog(config, {
-  providers: {
-    bedrock: { resolve: bedrockResolver },
-    acme: { fetch: fetchWithFreshOAuthToken }, // per-provider transport, config untouched
-  },
-});
-```
-
-Resolution is **lazy and memoized**: a provider's API key is only read when one of its models is actually used, so listing a provider you never call costs nothing, and building the catalog never reads a key or hits the network.
-
-See [`examples/`](examples/) for ready-made configs at three sizes (minimal / standard / advanced) and [`examples/basic.ts`](examples/basic.ts) for a full walkthrough, including generating a JSON Schema from the config for editor autocompletion.

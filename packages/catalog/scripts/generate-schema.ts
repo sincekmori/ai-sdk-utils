@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import * as z from "zod";
 
-import { ConfigSchema } from "../src/index.ts";
+import { ConfigSchema } from "../src/config.ts";
 
 // Emits schema.json (shipped in the npm package) from `ConfigSchema`,
 // so a config file's `"$schema"` pointer gets editor validation and
@@ -17,11 +17,7 @@ import { ConfigSchema } from "../src/index.ts";
 
 /** The JSON Schema for a config file, as written to schema.json. */
 function buildConfigJsonSchema(): z.core.JSONSchema.BaseSchema {
-	const schema = z.toJSONSchema(ConfigSchema);
-	// The config schema knows nothing about the `$schema` pointer itself; allow
-	// it so editors don't flag the very key that wires them up.
-	schema.properties = { $schema: { type: "string" }, ...schema.properties };
-	return schema;
+	return z.toJSONSchema(ConfigSchema);
 }
 
 if (process.argv[1] === import.meta.filename) {

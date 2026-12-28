@@ -1,0 +1,90 @@
+{
+  "name": "ai-sdk-catalog-settings",
+  "version": "0.0.0",
+  "description": "The settings screen for apps that use ai-sdk-catalog: the user adds a provider, and chooses a model for each thing the app does. A React component, with a Tauri plugin for the config file and the keychain.",
+  "keywords": [
+    "ai",
+    "ai-sdk",
+    "catalog",
+    "config",
+    "keychain",
+    "llm",
+    "react",
+    "settings",
+    "tauri"
+  ],
+  "homepage": "https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme",
+  "bugs": {
+    "url": "https://github.com/sincekmori/ai-sdk-utils/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sincekmori/ai-sdk-utils.git",
+    "directory": "packages/catalog-settings"
+  },
+  "files": [
+    "dist",
+    "styles.css"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "typesVersions": {
+    "*": {
+      "tauri": [
+        "./dist/tauri.d.cts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./tauri": {
+      "import": "./dist/tauri.mjs",
+      "require": "./dist/tauri.cjs"
+    },
+    "./package.json": "./package.json",
+    "./styles.css": "./styles.css"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/openai": "^4.0.134",
+    "ai-sdk-ping": "workspace:^"
+  },
+  "devDependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@types/react": "^19.3.4",
+    "ai": "^7.1.5",
+    "ai-sdk-catalog": "workspace:*",
+    "react": "^19.3.1"
+  },
+  "peerDependencies": {
+    "@tauri-apps/api": ">=2.0.0",
+    "ai": ">=7.0.0",
+    "ai-sdk-catalog": "workspace:^",
+    "react": ">=19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tauri-apps/api": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -87,10 +87,6 @@
       }
     },
     {
-      "files": ["packages/catalog/src/vendors.ts"],
-      "rules": { "import/max-dependencies": "off" }
-    },
-    {
       "files": ["docs/src/content.config.ts"],
       "rules": {
         "typescript/no-unsafe-assignment": "off",

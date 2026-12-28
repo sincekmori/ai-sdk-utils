@@ -1,6 +1,6 @@
 ---
 title: Configuration file
-description: The ai-sdk-catalog config file explained, from a minimal setup to a multi-backend gateway.
+description: The ai-sdk-catalog config file explained, from one provider to a gateway with several vendors' APIs.
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -11,16 +11,17 @@ import standard from "../../../../../packages/catalog/examples/ai-sdk-catalog.st
 export const withUserSchemaPath = (raw) =>
   raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
 
-One JSON file declares your `providers` (each with the `models` it serves) and the `roles` your app
-references. A provider resolves in one of three ways, and they all coexist in the same config:
+A config has two parts: `providers`, the places models are reached at, and `roles`, the names your
+app asks for.
+It is plain data, so it can be a JSON file or an object built in code.
 
-- **direct** — a bundled `@ai-sdk/*` vendor used straight. `{ "id": "openai" }` calls
-  `@ai-sdk/openai` directly with `OPENAI_API_KEY`. The `vendor` block overrides the endpoint with
-  `baseURL` / `apiKey` — that covers OpenAI-compatible servers like Ollama too, still config-only.
-- **gateway** — add a `gateway` block describing your own LLM gateway's topology and tag each model
-  with its `backend`; requests route there instead. No extra code.
-- **resolver** — a provider whose auth doesn't fit a bundled vendor or a bearer-token gateway
-  (Amazon Bedrock, Google Vertex, Azure) is wired in code via `createCatalog(config, { providers })`.
+There is one kind of provider. It says which **vendor** speaks to it and where it is; left alone,
+that is the vendor's own endpoint. A provider behind a gateway adds the gateway's URL layout, and
+when several vendors' APIs live behind one endpoint, each gets an entry under `routes`.
+
+The `vendor` of a provider is a name from the `vendors` your app passes to `createCatalog`. The
+config never names a package: which vendors exist is the app's business, and everything else is
+the config's.
 
 The examples below are the ones shipped in the repository under
 [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples)
@@ -30,74 +31,93 @@ you would use in your own project.
 
 ## Minimal
 
-The smallest valid config: one direct vendor, one model, one role.
+One provider at its vendor's own endpoint, and one role.
 
 <Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
 
-- `providers[0].id` is `openai` and there is no `vendor`, so the vendor defaults to the `id`:
-  `@ai-sdk/openai` is called directly, reading `OPENAI_API_KEY`.
-- `roles.chat` is the stable name your app uses; it must point at a declared provider + model pair.
+- The provider is named `openai` and states no `vendor`, so its vendor is the one of that name.
+  With no `baseURL` and no `apiKey`, the vendor's own endpoint and the vendor SDK's default key
+  (`OPENAI_API_KEY`) are used.
+- `roles.chat` is the stable name your app uses. It points at a model by its address,
+  `provider:model`, split at the first `:`.
+- No model is listed. A model needs listing only to say something about it.
 
 ## Standard
 
-Several direct vendors, inherited default call settings, and a local OpenAI-compatible server
-(Ollama) — still config-only.
+Several providers, default call settings, and a local server that speaks OpenAI's API (Ollama).
 
 <Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
 
-- The `openai` provider's `settings` block sets default call settings inherited by every one of its
-  models; `gpt-6-luna` overrides `temperature` for itself only. Settings are baked into the model
-  handle, and remain overridable per call.
-- No model writes a `cost` block: each model's price sheet — [models.dev](https://models.dev)
-  billing buckets, in USD per 1 million tokens — is filled from an embedded models.dev snapshot
-  when the model's vendor and id are known there. Write `cost` explicitly only to pin or correct a
-  price (an explicit value always wins; one above $1,000/1M fails validation as a unit mix-up).
-  Read it back via `meta` / `metaForRole` for your own cost accounting.
-- The `ollama` provider shows the endpoint override: a `vendor` block with `id: "openai"` and a
-  `baseURL` reaches any OpenAI-compatible server. Its model sets `api: "chat"` because the server
-  speaks Chat Completions rather than the Responses API.
+- The `openai` provider's `settings` are default call settings of all its models; `gpt-6-luna`
+  overrides `temperature` for itself. Settings are baked into the model and can still be overridden
+  per call.
+- `ollama` is a provider of its own name whose `vendor` is `openai`: the same vendor at another
+  `baseURL`. Its `api` is `chat` because the server speaks Chat Completions, while the vendor's own
+  default is the Responses API. `api` is the name of a method on the vendor's provider.
+- A provider with a `baseURL` and no `apiKey` is handed an empty key. The vendor's SDK is never
+  left to fall back to its own environment variable there.
 
 ## Advanced
 
-Everything above plus an `openai-compatible` vendor (Fireworks, with `supportsStructuredOutputs`),
-your own gateway with multiple backends, `actionMap` and `slug` overrides, and per-model
-`providerOptions` merging.
+Everything above plus `options`, a role with settings of its own, and your own gateway.
 
 <Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
 
-- `fireworks` uses the `openai-compatible` vendor, which has no canonical endpoint — so its
-  `vendor` block sets a `baseURL`, plus the key (`apiKey` is a literal string or
-  `{ "envVarName": "..." }`) and `name` for the metadata namespace. It also declares
-  `supportsStructuredOutputs`; together with `includeUsage` (usage in streaming responses) these
-  flags exist only on this vendor and fail validation elsewhere.
-- `acme` is a **gateway provider**: the `gateway` block describes the gateway's topology (omit
-  `apiKey` to read `AI_GATEWAY_API_KEY`). `backends` is a map under keys of your choice, each
-  naming the `vendor` it speaks — so the same vendor can appear twice (here `claude-eu` and
-  `claude-us`) — and each model names its backend by key. `{slug}` in a `pathTemplate` is replaced
-  with the model's `slug` (falling back to its `id`); for a `google` backend the model lives in
-  the URL, so the whole path is rewritten, including the streaming/non-streaming action via
-  `actionMap`.
-- The gateway also sets `headers` and `query`: extra headers sent with every request — `{apiKey}`
-  in an inline value embeds the gateway key (e.g. `"Bearer {apiKey}"`), and `envVarName` reads a
-  value such as an APIM subscription key from the environment — plus a mandatory `api-version`
-  query parameter, appended after the path rewriting. Each backend can add its own `headers` /
-  `query`, merged over the gateway-level ones (backend wins per name). Both also work on a direct
-  provider's `vendor` block.
-- `roles` here use the string shorthand `"provider:model"`, split at the first `:`; the object
-  form `{ "provider": ..., "model": ... }` (see the other examples) is equivalent.
-- Per-model `settings` merge over the provider's: `gpt-6-luna` keeps the inherited
-  `maxOutputTokens` and `reasoningEffort` while overriding `temperature` and adding
-  `parallelToolCalls`.
+- `openai` states `options`: what only that vendor's factory takes (`organization`) is passed on
+  as it is.
+- `fireworks` is written like `ollama` above. It is a hosted server, so it has a key.
+- `roles.review` is a role written as a table: `model` is the address, and `settings` are the
+  default call settings of that role, put on top of the provider's and the model's. They apply
+  when the model is asked for by that role.
+- `acme` is a provider behind a **gateway**: one `baseURL` and key, with several vendors' APIs
+  behind it. Each is an entry under `routes`, which takes over the provider's fields and overrides
+  the ones it states. A route's vendor is its `vendor`, or its name (`google`), so the same vendor
+  can appear twice under two names (`claude-eu`, `claude-us`).
+- `path` says where a model lives below `baseURL`. `{model}` stands for the model's name. For a
+  vendor whose own URLs end in `{model}:{method}` (Google), the path names `{method}` too and
+  `methods` gives the gateway's names for the vendor's methods. The work is done by the package's
+  [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route)
+  function, and these fields are its options.
+- `headers` and `query` add what the gateway needs on every request. `{env:NAME}` stands for a
+  value looked up by name each time a model of the provider is asked for. It works in `baseURL`,
+  `apiKey`, `headers`, `query`, and `options`, inside a longer string too, such as
+  `Bearer {env:ACME_API_KEY}`.
+- With several routes, each model is listed under `models` with the `route` that serves it. `slug`
+  is the model's name in the gateway's URL when that differs from its id, and `as` (not used here)
+  is the id the vendor's SDK is given when the model goes by another name in the config.
+
+## Secrets
+
+By default `{env:NAME}` is an environment variable. An app that gets none (a desktop app, a web
+page) passes its own lookup as the `env` option of `createCatalog`, and the same config works
+there. A key can also be written into the config as it is, which suits an app whose settings
+screen stores it.
+
+The lookup only serves `{env:NAME}`. A provider without an `apiKey` at the vendor's own endpoint
+is left to the vendor's SDK, which reads its own environment variable, so a config meant to work
+outside a shell names its key: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## Layering configs
+
+`mergeConfigs` puts configs on top of each other: tables are merged key by key, and anything else
+is replaced by the later value.
+
+For programs on the user's own machine, `loadConfig` from `ai-sdk-catalog/node` reads the files, in
+this order:
+
+1. the project's file: the nearest `ai-sdk-catalog.json` at or above the current directory,
+2. any files passed to it.
 
 ## Validation
 
-`createCatalog` validates the config up front: provider and model id uniqueness, that every role
-references a real provider + model pair, and — for gateway providers — that each model names a
-`backend` key the `gateway` block actually configures. Every object is strict, so an unknown or
-misspelled field fails validation instead of being silently dropped. Invalid input throws a
-readable error listing every issue with its path.
+`createCatalog` validates the config up front. For every provider and route, whether or not a role
+points there: that a gateway layout has a `baseURL` and is one `route` takes (no unknown
+placeholder in `path`, no `methods` without `{method}`). For every listed model and every role:
+that its provider is there, that its `route` exists, and that it can be told which route serves it.
+Every object is strict, so an unknown or misspelled field fails validation instead of being
+silently dropped. Invalid input throws a readable error listing every issue with its path.
 
-The `$schema` key is optional and ignored at runtime; pointing it at
+The `$schema` key is optional and ignored at run time; pointing it at
 `./node_modules/ai-sdk-catalog/schema.json` (or a versioned CDN URL) gives you editor validation
-and autocompletion. The full field-by-field documentation generated from that schema lives in the
-[configuration reference](../reference/).
+and autocompletion for JSON configs. The field-by-field documentation generated from that schema is
+the [configuration reference](../reference/).
