@@ -28,8 +28,6 @@ const titled = (name: string): string => `${name.slice(0, 1).toUpperCase()}${nam
 interface ButtonsProps {
 	/** The provider that is changed. Left out, one is added, and there is nothing to remove yet. */
 	provider?: ProviderView;
-	/** Whether the form can be left without saving: there is something else to go back to. */
-	canCancel: boolean;
 	pending: boolean;
 	start: TransitionStartFunction;
 	onCancel: () => void;
@@ -42,11 +40,16 @@ interface ButtonsProps {
  * before it, in the same place for both.
  */
 function Buttons(props: ButtonsProps): JSX.Element {
-	const { provider, canCancel, pending, start, onCancel, onRefusal } = props;
+	const { provider, pending, start, onCancel, onRefusal } = props;
 	const { t } = useScreen();
 	return (
 		<div className="acs-end">
-			{provider === undefined ? undefined : (
+			{provider === undefined ? (
+				// There for the first provider too: choosing a vendor has done nothing yet, and this takes it back.
+				<button type="button" className="acs-button" onClick={onCancel}>
+					{t.cancel}
+				</button>
+			) : (
 				<RemoveProvider
 					name={provider.name}
 					pending={pending}
@@ -54,11 +57,6 @@ function Buttons(props: ButtonsProps): JSX.Element {
 					onRefusal={onRefusal}
 				/>
 			)}
-			{provider === undefined && canCancel ? (
-				<button type="button" className="acs-button" onClick={onCancel}>
-					{t.cancel}
-				</button>
-			) : undefined}
 			<button type="submit" className="acs-button acs-button-primary" disabled={pending}>
 				{t.save}
 			</button>
@@ -125,6 +123,7 @@ function ProviderForm(props: ProviderFormProps): JSX.Element {
 					<TextField
 						label={t.name}
 						required
+						dir="auto"
 						problem={problem("name")}
 						value={draft.name}
 						onChange={(name) => {
@@ -171,7 +170,6 @@ function ProviderForm(props: ProviderFormProps): JSX.Element {
 					<Problem reason={refusal?.reason} />
 					<Buttons
 						provider={provider}
-						canCancel={taken.length > 0}
 						pending={pending}
 						start={start}
 						onCancel={onDone}

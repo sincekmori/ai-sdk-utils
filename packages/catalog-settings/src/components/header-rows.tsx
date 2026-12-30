@@ -15,7 +15,8 @@ interface HeaderRowsProps {
 /**
  * Extra request headers, a name and a value a line. Each line has the button
  * that takes it away, and one button under them adds a line. A line left
- * empty is not saved.
+ * empty is not saved. The name and the value are code, read left to right in
+ * every language.
  */
 function HeaderRows({ headers, onChange }: HeaderRowsProps): JSX.Element {
 	const { t } = useScreen();
@@ -29,6 +30,7 @@ function HeaderRows({ headers, onChange }: HeaderRowsProps): JSX.Element {
 				<div key={row.id} className="acs-pair">
 					<input
 						className="acs-input"
+						dir="ltr"
 						aria-label={t.headerName}
 						spellCheck={false}
 						value={row.name}
@@ -38,6 +40,7 @@ function HeaderRows({ headers, onChange }: HeaderRowsProps): JSX.Element {
 					/>
 					<input
 						className="acs-input"
+						dir="ltr"
 						aria-label={t.headerValue}
 						spellCheck={false}
 						value={row.value}
