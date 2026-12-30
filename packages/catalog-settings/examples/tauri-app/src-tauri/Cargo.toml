@@ -3,6 +3,7 @@ name = "catalog-settings-example"
 version = "0.0.0"
 description = "A sample app around the settings screen of ai-sdk-catalog-settings"
 edition = "2024"
+license = "Apache-2.0"
 publish = false
 
 [build-dependencies]
@@ -13,5 +14,5 @@ tauri = { version = "2.13.1", features = [] }
 serde = { version = "1.0", features = ["derive"] }
 # Requests leave from Rust, not from the webview, so an endpoint needs no CORS headers.
 tauri-plugin-http = "2.10"
-# The plugin. An app outside this repository names the git repository instead.
+# The plugin. An app outside this repository names its version on crates.io instead.
 tauri-plugin-ai-sdk-catalog = { path = "../../../plugin" }

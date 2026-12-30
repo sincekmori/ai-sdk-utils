@@ -5,8 +5,15 @@ description = "The file and the keychain behind the settings screen of ai-sdk-ca
 edition = "2024"
 rust-version = "1.92"
 license = "Apache-2.0"
+readme = "README.md"
 repository = "https://github.com/sincekmori/ai-sdk-utils"
+homepage = "https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings"
+keywords = ["tauri", "tauri-plugin", "keychain", "config", "ai-sdk"]
+categories = ["config", "gui"]
 links = "tauri-plugin-ai-sdk-catalog"
+
+[lints.rust]
+missing_docs = "warn"
 
 [dependencies]
 tauri = { version = "2.13.1" }

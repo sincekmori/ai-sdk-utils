@@ -46,6 +46,7 @@ pub struct Builder {
 }
 
 impl Builder {
+    /// The plugin at the usual places, to change with the methods below.
     pub fn new() -> Self {
         Self::default()
     }
@@ -73,6 +74,7 @@ impl Builder {
         self
     }
 
+    /// The plugin, to hand to `tauri::Builder::plugin`.
     pub fn build<R: Runtime>(self) -> TauriPlugin<R> {
         PluginBuilder::new("ai-sdk-catalog")
             .invoke_handler(tauri::generate_handler![

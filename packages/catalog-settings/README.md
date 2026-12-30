@@ -7,7 +7,7 @@ The settings screen for apps that use [`ai-sdk-catalog`](../catalog): the user a
 
 It is one part in two halves.
 The npm package holds the screen (a React component) and the state behind it.
-The Rust crate `tauri-plugin-ai-sdk-catalog` is a Tauri plugin that reads and writes the app's config file and keeps keys in the system keychain.
+The Rust crate [`tauri-plugin-ai-sdk-catalog`](https://crates.io/crates/tauri-plugin-ai-sdk-catalog) is a Tauri plugin that reads and writes the app's config file and keeps keys in the system keychain.
 An app tells the part what it uses models for, and nothing else.
 Which providers there are, and which model each use gets, is the user's to set, and is stored as an `ai-sdk-catalog` config.
 
@@ -125,7 +125,7 @@ const { catalog, ready } = await readSnapshot({ host, roles });
 
 ```toml
 # src-tauri/Cargo.toml
-tauri-plugin-ai-sdk-catalog = { git = "https://github.com/sincekmori/ai-sdk-utils" }
+tauri-plugin-ai-sdk-catalog = "0.1"
 ```
 
 ```rust

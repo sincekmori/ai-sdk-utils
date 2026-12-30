@@ -11,6 +11,8 @@ A monorepo of small companion libraries for the [Vercel AI SDK](https://ai-sdk.d
 | [`ai-sdk-catalog`](packages/catalog)                   | Describe providers, gateway layouts, and roles in one config file, and get a standard provider back. |
 | [`ai-sdk-catalog-settings`](packages/catalog-settings) | The settings screen for apps that use `ai-sdk-catalog`: a React component and a Tauri plugin.        |
 
+The Tauri plugin is a Rust crate, [`tauri-plugin-ai-sdk-catalog`](packages/catalog-settings/plugin), published to crates.io.
+
 ## Development
 
 This repo uses [pnpm](https://pnpm.io) workspaces and [Turborepo](https://turborepo.com).
@@ -56,3 +58,10 @@ With the App, a week in which only prices changed needs nobody.
 The cost-refresh PR is merged by its workflow once CI passes.
 A "Version Packages" PR whose only changeset is that refresh is merged the same way, which publishes the patch release.
 A "Version Packages" PR with any other changeset waits for a maintainer, and without the App both PRs do.
+
+### The crate
+
+`tauri-plugin-ai-sdk-catalog` is released by [release-plz](https://release-plz.dev), apart from the npm packages and with a version of its own.
+A change to the crate on `main` opens a "chore: release tauri-plugin-ai-sdk-catalog" PR, which moves the version by the conventional commits since the last release and writes the crate's changelog.
+Merging that PR publishes the crate to crates.io by trusted publishing, with no registry token, and makes its tag and GitHub release.
+The crate's own checks (`cargo fmt`, `clippy`, tests and docs on Windows, macOS and Linux, and `cargo-deny`) run in [`rust.yml`](.github/workflows/rust.yml) for a change that can reach it.
