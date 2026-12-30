@@ -15,7 +15,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-http": "^2.10.0",
-    "ai": "^7.1.5",
+    "ai": "^7.1.18",
     "ai-sdk-catalog": "workspace:*",
     "ai-sdk-catalog-settings": "workspace:*",
     "react": "^19.3.1",

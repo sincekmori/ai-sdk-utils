@@ -62,16 +62,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/provider": "^4.0.40",
-    "@ai-sdk/provider-utils": "^5.0.92",
+    "@ai-sdk/provider": "^4.0.43",
+    "@ai-sdk/provider-utils": "^5.0.98",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@ai-sdk/anthropic": "^4.0.120",
-    "@ai-sdk/google": "^4.0.139",
-    "@ai-sdk/openai": "^4.0.134",
+    "@ai-sdk/anthropic": "^4.0.127",
+    "@ai-sdk/google": "^4.0.148",
+    "@ai-sdk/openai": "^4.0.143",
     "@types/node": "^26.6.12",
-    "ai": "^7.1.5"
+    "ai": "^7.1.18"
   },
   "peerDependencies": {
     "ai": ">=7.0.0"
