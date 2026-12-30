@@ -56,7 +56,7 @@ const scenarios: Record<string, Scenario> = {
 		keys: { OPENAI_API_KEY: standInKey },
 		about: {
 			en: "One provider is set up, and no role has a model yet.",
-			ja: "プロバイダーを 1 つ設定した直後。割り当てはまだです。",
+			ja: "プロバイダーを 1 つ設定した直後。モデルの割り当てはまだです。",
 		},
 	},
 	two: {
@@ -90,7 +90,7 @@ const scenarios: Record<string, Scenario> = {
 		keys: { OPENAI_API_KEY: "not-the-key" },
 		about: {
 			en: "The stored key is wrong. Choosing a model for a role says so.",
-			ja: "保存したキーが違っています。割り当てを選ぶと、そう表示されます。",
+			ja: "保存したキーが違っています。モデルを割り当てると、そう表示されます。",
 		},
 	},
 	broken: {

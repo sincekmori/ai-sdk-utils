@@ -17,7 +17,8 @@ interface JsonEditorProps {
 /**
  * The config as text: the whole file, for whoever was handed a config or wants
  * what the form does not offer. What stands against a text is said in the
- * library's own words, with where in the config it is.
+ * library's own words, with where in the config it is. JSON is read left to
+ * right in every language.
  */
 function JsonEditor({ text, onText, problem }: JsonEditorProps): JSX.Element {
 	const { t } = useScreen();
@@ -25,6 +26,7 @@ function JsonEditor({ text, onText, problem }: JsonEditorProps): JSX.Element {
 		<div className="acs-stack" data-acs-part="json">
 			<textarea
 				className="acs-input acs-editor"
+				dir="ltr"
 				aria-label={t.editAsJson}
 				aria-invalid={problem !== undefined}
 				spellCheck={false}

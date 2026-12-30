@@ -41,7 +41,7 @@ The screen has two sections, and a switch on its last row.
 1. **Providers.**
    The user chooses a vendor (Google, OpenAI, Anthropic) and gets a form with every setting that vendor's SDK takes, each already filled in with the vendor's own value.
    A provider has a name, so a vendor can be there more than once: OpenAI itself, and a server that speaks OpenAI's API at another address, such as Ollama.
-2. **Roles.**
+2. **Model assignments.**
    One row for each role, with every provider's models to choose from.
    The role `default` is there in every app and is always required.
    A role the app declares with `required: false` can be left _Not set_: the default role's model then serves it.
@@ -193,6 +193,7 @@ The package ships 19 languages (`ar`, `de`, `en`, `es`, `fa`, `fr`, `he`, `id`, 
 An app with another language passes its own object of the same shape.
 The names of its roles are the app's, given with them.
 The screen follows the page's text direction, so a right-to-left language needs only `dir="rtl"` on a parent element.
+What is code in any language (the JSON, a key, an address, a header) stays left to right there.
 
 `styles.css` reads its colours from the names shadcn/ui gives a theme (`--background`, `--muted`, `--input`, `--primary`, ...), so in an app with such a theme the screen takes that app's colours, light or dark.
 An app can also say a value itself, by setting a name on an element around the screen: `--acs-bg`, `--acs-fg`, `--acs-soft`, `--acs-quiet`, `--acs-line`, `--acs-field`, `--acs-main`, `--acs-on-main`, `--acs-ring`, `--acs-bad` and `--acs-radius`.

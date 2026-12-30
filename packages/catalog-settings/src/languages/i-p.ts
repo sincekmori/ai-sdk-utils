@@ -24,7 +24,7 @@ const id: Labels = {
 	save: "Simpan",
 	cancel: "Batal",
 	remove: "Hapus",
-	removeSure: (name) => `Hapus ${name}?`,
+	removeSure: (name) => `Hapus penyedia "${name}"? Tindakan ini tidak bisa dibatalkan.`,
 	editAsJson: "Sunting sebagai JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -41,7 +41,7 @@ const id: Labels = {
 /** The screen in Italian. */
 const it: Labels = {
 	providers: "Provider",
-	roles: "Assegnazione",
+	roles: "Assegnazione dei modelli",
 	defaultRole: "Predefinito",
 	chooseProvider: "Scegli un provider",
 	chooseModel: "Scegli un modello",
@@ -57,7 +57,7 @@ const it: Labels = {
 	save: "Salva",
 	cancel: "Annulla",
 	remove: "Elimina",
-	removeSure: (name) => `Eliminare ${name}?`,
+	removeSure: (name) => `Eliminare il provider "${name}"? L'operazione non può essere annullata.`,
 	editAsJson: "Modifica come JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -74,8 +74,8 @@ const it: Labels = {
 /** The screen in Japanese. */
 const ja: Labels = {
 	providers: "プロバイダー",
-	roles: "割り当て",
-	defaultRole: "デフォルト",
+	roles: "モデルの割り当て",
+	defaultRole: "既定",
 	chooseProvider: "プロバイダーを選ぶ",
 	chooseModel: "モデルを選ぶ",
 	unset: "未選択",
@@ -90,14 +90,14 @@ const ja: Labels = {
 	save: "保存",
 	cancel: "キャンセル",
 	remove: "削除",
-	removeSure: (name) => `${name} を削除しますか？`,
+	removeSure: (name) => `プロバイダー「${name}」を削除しますか？この操作は元に戻せません。`,
 	editAsJson: "JSON で編集",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "入力してください";
 		}
 		if (kind === "taken") {
-			return "同じ名前のプロバイダーがあります";
+			return "同じ名前のプロバイダーが既にあります";
 		}
 		return field === "name" ? "「:」は使えません" : "URL の形になっていません";
 	},
@@ -123,7 +123,7 @@ const ko: Labels = {
 	save: "저장",
 	cancel: "취소",
 	remove: "삭제",
-	removeSure: (name) => `${name}을(를) 삭제할까요?`,
+	removeSure: (name) => `제공업체 "${name}"을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.`,
 	editAsJson: "JSON으로 편집",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -156,7 +156,7 @@ const pl: Labels = {
 	save: "Zapisz",
 	cancel: "Anuluj",
 	remove: "Usuń",
-	removeSure: (name) => `Usunąć ${name}?`,
+	removeSure: (name) => `Usunąć dostawcę „${name}”? Tej operacji nie można cofnąć.`,
 	editAsJson: "Edytuj jako JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -189,7 +189,7 @@ const ptBR: Labels = {
 	save: "Salvar",
 	cancel: "Cancelar",
 	remove: "Excluir",
-	removeSure: (name) => `Excluir ${name}?`,
+	removeSure: (name) => `Excluir o provedor "${name}"? Esta ação não pode ser desfeita.`,
 	editAsJson: "Editar como JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {

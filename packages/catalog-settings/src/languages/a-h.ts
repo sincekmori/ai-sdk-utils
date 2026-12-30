@@ -28,7 +28,7 @@ const ar: Labels = {
 	save: "حفظ",
 	cancel: "إلغاء",
 	remove: "حذف",
-	removeSure: (name) => `هل تريد حذف \u2068${name}\u2069؟`,
+	removeSure: (name) => `هل تريد حذف المزوّد «\u2068${name}\u2069»؟ لا يمكن التراجع عن هذا الإجراء.`,
 	editAsJson: "تعديل بتنسيق JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -45,7 +45,7 @@ const ar: Labels = {
 /** The screen in German. */
 const de: Labels = {
 	providers: "Anbieter",
-	roles: "Zuweisung",
+	roles: "Modellzuweisung",
 	defaultRole: "Standard",
 	chooseProvider: "Anbieter wählen",
 	chooseModel: "Modell wählen",
@@ -61,7 +61,7 @@ const de: Labels = {
 	save: "Speichern",
 	cancel: "Abbrechen",
 	remove: "Löschen",
-	removeSure: (name) => `${name} löschen?`,
+	removeSure: (name) => `Den Anbieter „${name}“ löschen? Das lässt sich nicht rückgängig machen.`,
 	editAsJson: "Als JSON bearbeiten",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -78,7 +78,7 @@ const de: Labels = {
 /** The screen in English. */
 const en: Labels = {
 	providers: "Providers",
-	roles: "Roles",
+	roles: "Model assignments",
 	defaultRole: "Default",
 	chooseProvider: "Choose a provider",
 	chooseModel: "Choose a model",
@@ -94,14 +94,14 @@ const en: Labels = {
 	save: "Save",
 	cancel: "Cancel",
 	remove: "Delete",
-	removeSure: (name) => `Delete ${name}?`,
+	removeSure: (name) => `Delete the provider "${name}"? This cannot be undone.`,
 	editAsJson: "Edit as JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Required";
 		}
 		if (kind === "taken") {
-			return "A provider with this name exists";
+			return "A provider with this name already exists";
 		}
 		return field === "name" ? 'A name cannot contain ":"' : "Not a URL";
 	},
@@ -111,7 +111,7 @@ const en: Labels = {
 /** The screen in Spanish. */
 const es: Labels = {
 	providers: "Proveedores",
-	roles: "Asignación",
+	roles: "Asignación de modelos",
 	defaultRole: "Predeterminado",
 	chooseProvider: "Elegir un proveedor",
 	chooseModel: "Elegir un modelo",
@@ -127,7 +127,7 @@ const es: Labels = {
 	save: "Guardar",
 	cancel: "Cancelar",
 	remove: "Eliminar",
-	removeSure: (name) => `¿Eliminar ${name}?`,
+	removeSure: (name) => `¿Eliminar el proveedor «${name}»? Esta acción no se puede deshacer.`,
 	editAsJson: "Editar como JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -164,7 +164,7 @@ const fa: Labels = {
 	save: "ذخیره",
 	cancel: "انصراف",
 	remove: "حذف",
-	removeSure: (name) => `\u2068${name}\u2069 حذف شود؟`,
+	removeSure: (name) => `ارائه‌دهندهٔ «\u2068${name}\u2069» حذف شود؟ این کار قابل بازگشت نیست.`,
 	editAsJson: "ویرایش به‌صورت JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -197,7 +197,7 @@ const fr: Labels = {
 	save: "Enregistrer",
 	cancel: "Annuler",
 	remove: "Supprimer",
-	removeSure: (name) => `Supprimer ${name} ?`,
+	removeSure: (name) => `Supprimer le fournisseur « ${name} » ? Cette action est irréversible.`,
 	editAsJson: "Modifier en JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -234,7 +234,7 @@ const he: Labels = {
 	save: "שמירה",
 	cancel: "ביטול",
 	remove: "מחיקה",
-	removeSure: (name) => `למחוק את \u2068${name}\u2069?`,
+	removeSure: (name) => `למחוק את הספק "\u2068${name}\u2069"? פעולה זו אינה ניתנת לביטול.`,
 	editAsJson: "עריכה כ‑JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {

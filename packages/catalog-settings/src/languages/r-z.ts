@@ -24,7 +24,7 @@ const ru: Labels = {
 	save: "Сохранить",
 	cancel: "Отмена",
 	remove: "Удалить",
-	removeSure: (name) => `Удалить ${name}?`,
+	removeSure: (name) => `Удалить провайдера «${name}»? Это действие нельзя отменить.`,
 	editAsJson: "Изменить в формате JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -57,7 +57,7 @@ const th: Labels = {
 	save: "บันทึก",
 	cancel: "ยกเลิก",
 	remove: "ลบ",
-	removeSure: (name) => `ลบ ${name} หรือไม่`,
+	removeSure: (name) => `ลบผู้ให้บริการ "${name}" หรือไม่ การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
 	editAsJson: "แก้ไขเป็น JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -90,7 +90,7 @@ const tr: Labels = {
 	save: "Kaydet",
 	cancel: "İptal",
 	remove: "Sil",
-	removeSure: (name) => `${name} silinsin mi?`,
+	removeSure: (name) => `"${name}" sağlayıcısı silinsin mi? Bu işlem geri alınamaz.`,
 	editAsJson: "JSON olarak düzenle",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -123,7 +123,7 @@ const vi: Labels = {
 	save: "Lưu",
 	cancel: "Hủy",
 	remove: "Xóa",
-	removeSure: (name) => `Xóa ${name}?`,
+	removeSure: (name) => `Xóa nhà cung cấp "${name}"? Hành động này không thể hoàn tác.`,
 	editAsJson: "Sửa dưới dạng JSON",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -156,7 +156,7 @@ const zhHans: Labels = {
 	save: "保存",
 	cancel: "取消",
 	remove: "删除",
-	removeSure: (name) => `要删除 ${name} 吗？`,
+	removeSure: (name) => `要删除提供商“${name}”吗？此操作无法撤销。`,
 	editAsJson: "以 JSON 编辑",
 	problem: (field, kind) => {
 		if (kind === "required") {
@@ -189,7 +189,7 @@ const zhHant: Labels = {
 	save: "儲存",
 	cancel: "取消",
 	remove: "刪除",
-	removeSure: (name) => `要刪除 ${name} 嗎？`,
+	removeSure: (name) => `要刪除供應商「${name}」嗎？此操作無法復原。`,
 	editAsJson: "以 JSON 編輯",
 	problem: (field, kind) => {
 		if (kind === "required") {
