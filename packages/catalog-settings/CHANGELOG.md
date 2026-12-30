@@ -1,5 +1,20 @@
 # ai-sdk-catalog-settings
 
+## 0.1.3
+
+### Patch Changes
+
+- 0bd9106: The form that adds the first provider now has a Cancel button, which goes back to the choice of a vendor with nothing kept. The button was there only when another provider was already set up, so a vendor chosen by mistake could not be taken back.
+- 0bd9106: The red star of a required field stays beside the field's name.
+  In Spanish and Russian it fell alone to the next line, since the default role's name just filled its column, which is now a little wider.
+- 0bd9106: In a right-to-left page, what is code is now read left to right: the config as JSON, a key, an address, a header.
+  The JSON stood with its brackets turned around, and an address that ends in a slash showed the slash in front.
+  What a provider says is wrong is shown in the direction of its own language.
+- 0bd9106: The screen's words are clearer, in all 19 languages.
+  The question before a provider is deleted says that it is a provider, sets its name in quotation marks, and says that the deletion cannot be undone.
+  The heading over the roles says that models are assigned there: "Model assignments" in English, where it was "Roles".
+  In Japanese, the default role is 「既定」.
+
 ## 0.1.2
 
 ### Patch Changes
