@@ -1,0 +1,85 @@
+name: Rust
+
+# The crate of this repository: tauri-plugin-ai-sdk-catalog, the Tauri plugin
+# of ai-sdk-catalog-settings. It runs only for a change that can reach the
+# crate, so a change to the npm packages does not wait for three Tauri builds.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - packages/catalog-settings/plugin/**
+      - packages/catalog-settings/examples/tauri-app/src-tauri/**
+      - packages/catalog-settings/Cargo.toml
+      - packages/catalog-settings/Cargo.lock
+      - packages/catalog-settings/deny.toml
+      - packages/catalog-settings/rust-toolchain.toml
+      - packages/catalog-settings/.cargo/**
+      - .github/workflows/rust.yml
+  pull_request:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: rust-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    working-directory: packages/catalog-settings
+
+jobs:
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  # The plugin alone. The example app beside it needs its page built before it
+  # compiles, and is checked by its own scripts.
+  check:
+    name: clippy + test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/catalog-settings
+      - name: Install what Tauri links against on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev
+      - name: clippy
+        run: cargo clippy -p tauri-plugin-ai-sdk-catalog --all-targets -- -D warnings
+      - name: test
+        run: cargo test -p tauri-plugin-ai-sdk-catalog
+      - name: doc
+        run: cargo doc -p tauri-plugin-ai-sdk-catalog --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+      # What crates.io would get: the files of the package, built on their own.
+      - name: package
+        run: cargo package -p tauri-plugin-ai-sdk-catalog
+
+  # What a pull request can break. Advisories are checked in rust-advisories.yml.
+  deny:
+    name: cargo-deny (bans licenses sources)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: packages/catalog-settings/Cargo.toml
+          command: check bans licenses sources

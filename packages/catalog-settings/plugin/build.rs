@@ -1,3 +1,5 @@
+//! Writes the permission of each command, for an app's capability files.
+
 const COMMANDS: &[&str] = &["load", "save", "lookup", "set_key"];
 
 fn main() {

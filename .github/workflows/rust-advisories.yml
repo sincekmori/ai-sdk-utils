@@ -1,0 +1,35 @@
+name: Rust advisories
+
+# RustSec advisories and yanked crates in the crate's Cargo.lock. They appear
+# when the outside world changes, not when this repository does, so they are
+# checked on a schedule and when the dependencies change on main, not on pull
+# requests: a new one is noticed within a day and never fails a pull request
+# that has nothing to do with it.
+on:
+  schedule:
+    # Daily at 20:37 UTC (05:37 JST). Not at the top of the hour, when
+    # scheduled runs are the most likely to be delayed.
+    - cron: "37 20 * * *"
+  push:
+    branches: [main]
+    paths:
+      - packages/catalog-settings/Cargo.lock
+      - packages/catalog-settings/Cargo.toml
+      - packages/catalog-settings/plugin/Cargo.toml
+      - packages/catalog-settings/deny.toml
+      - .github/workflows/rust-advisories.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    name: cargo-deny advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: packages/catalog-settings/Cargo.toml
+          command: check advisories

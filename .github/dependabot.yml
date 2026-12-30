@@ -15,6 +15,23 @@ updates:
       npm:
         patterns: ["*"]
 
+  # The crate (tauri-plugin-ai-sdk-catalog) and the example app beside it.
+  # No `cooldown`: the release-age policy is in the workspace's own
+  # .cargo/config.toml, which also holds back what cargo picks for a transitive
+  # dependency. Dependabot's updater respects it because of rust-toolchain.toml.
+  - package-ecosystem: cargo
+    directory: /packages/catalog-settings
+    schedule:
+      interval: weekly
+    # Transitive dependencies too. By default only the crates named in
+    # Cargo.toml are updated, and the rest of Cargo.lock stays where it is until
+    # a yank or an advisory turns up in it.
+    allow:
+      - dependency-type: all
+    groups:
+      cargo:
+        patterns: ["*"]
+
   # GitHub Actions used by the CI / release workflows.
   - package-ecosystem: github-actions
     directory: /

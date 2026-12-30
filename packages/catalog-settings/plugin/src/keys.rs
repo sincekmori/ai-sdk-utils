@@ -40,8 +40,12 @@ fn one_at_a_time() -> MutexGuard<'static, ()> {
 /// Where a key the user enters is kept.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum KeyStore {
+    /// The system keychain: Keychain on macOS, Credential Manager on
+    /// Windows, the Secret Service on Linux. Where the system has none to
+    /// offer, the keys file.
     #[default]
     Keychain,
+    /// The keys file beside the config, as plain text.
     File,
 }
 
