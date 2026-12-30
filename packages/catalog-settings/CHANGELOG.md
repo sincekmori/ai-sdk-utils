@@ -1,5 +1,11 @@
 # ai-sdk-catalog-settings
 
+## 0.1.4
+
+### Patch Changes
+
+- cf61a15: The README names the Tauri plugin by its version on crates.io: `tauri-plugin-ai-sdk-catalog = "0.1"` in place of the git repository.
+
 ## 0.1.3
 
 ### Patch Changes
