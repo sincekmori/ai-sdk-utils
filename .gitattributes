@@ -1,0 +1,4 @@
+# The Tauri plugin's build script writes these files again on every build, with
+# LF line endings on every system. Checked out with CRLF on Windows, each build
+# there would rewrite them, and `cargo package` refuses a changed file.
+packages/catalog-settings/plugin/permissions/** text eol=lf
