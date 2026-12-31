@@ -58,7 +58,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: packages/catalog-settings
-      - name: Install what Tauri links against on Linux
+      - &tauri-linux-libs
+        name: Install what Tauri links against on Linux
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev
       - name: clippy
@@ -72,6 +73,77 @@ jobs:
       # What crates.io would get: the files of the package, built on their own.
       - name: package
         run: cargo package -p tauri-plugin-ai-sdk-catalog
+
+  # The crate's version is the npm package's, which a person chooses in a
+  # changeset. The two jobs below hold that choice against the crate's public
+  # API: a change that breaks an app's code needs a new 0.y while the version
+  # is 0.y.z, since cargo takes a new 0.y.z by itself.
+  #
+  # Only a version that is not released yet is judged, which is what the
+  # "Version Packages" pull request brings. Any other pull request still has
+  # the released version, and may well break the API: its changeset says how
+  # far the version will move, and that is judged once it has moved.
+  #
+  # This job finds what to compare with: the tag of the latest release, which
+  # release-plz makes when it publishes. It names none when the crate's version
+  # has a tag already, and the next job is skipped then.
+  baseline:
+    name: semver baseline
+    # A pull request only: the push that merges it was judged there, and
+    # release-plz publishes from that same push whatever this would say.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # every tag
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Find the latest release, unless this version is one
+        id: find
+        run: |
+          crate=tauri-plugin-ai-sdk-catalog
+          version="$(cargo metadata --no-deps --format-version 1 |
+            jq -er --arg crate "$crate" '.packages[] | select(.name == $crate) | .version')"
+          if git rev-parse --quiet --verify "refs/tags/$crate@$version" > /dev/null; then
+            echo "$crate $version is released, so there is nothing to judge."
+            exit 0
+          fi
+          # Not a prerelease: nothing is promised about one.
+          latest="$(git tag --list "$crate@*" --sort=-version:refname |
+            grep -E '@[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
+          if [ -z "$latest" ]; then
+            echo "::error::Found no tag of a release of $crate to compare $version with."
+            exit 1
+          fi
+          echo "$crate $version is not released yet: it is compared with $latest."
+          echo "tag=$latest" >> "$GITHUB_OUTPUT"
+
+  # The release is taken from its tag and not from crates.io: the release-age
+  # policy in .cargo/config.toml lets cargo take nothing published within the
+  # last day, and that would be the crate's own last version when two releases
+  # are less than a day apart. Built from the tag, only its dependencies are held
+  # to the policy, as everywhere else.
+  semver:
+    name: cargo-semver-checks
+    needs: baseline
+    if: needs.baseline.outputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tag to compare with
+      - uses: dtolnay/rust-toolchain@stable
+      # cargo-semver-checks builds the crate's docs, and with them Tauri.
+      - *tauri-linux-libs
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-semver-checks
+      - name: cargo-semver-checks
+        run: cargo semver-checks -p tauri-plugin-ai-sdk-catalog --baseline-rev "$BASELINE"
+        env:
+          BASELINE: ${{ needs.baseline.outputs.tag }}
 
   # What a pull request can break. Advisories are checked in rust-advisories.yml.
   deny:

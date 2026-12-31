@@ -1,13 +1,20 @@
 [workspace]
+# Only `release-plz release` runs (release-plz.yml): the crate's version comes
+# from its npm package, so there is no release pull request to configure.
+
 # CI builds and tests the crate on Windows, macOS and Linux (rust.yml), so the
 # release does not build it once more on its Linux runner, which would need
 # the libraries Tauri links against there.
 publish_no_verify = true
-# During 0.x, a feat commit moves the minor version, not the patch one: cargo
-# takes a new 0.y.z by itself, and new behaviour is for an app to opt into.
-features_always_increment_minor = true
 # The repository's tags are `<package>@<version>` (the npm packages' are made
 # by changesets), and this is the one crate among them.
 git_tag_name = "{{ package }}@{{ version }}"
 git_release_name = "{{ package }}@{{ version }}"
-pr_name = "chore: release {{ package }} {{ version }}"
+# What changed is in the npm package's changelog, which changesets writes for
+# both halves. The crate keeps no list of its own for a release to quote, so
+# its GitHub release points at the package's release of the same version.
+changelog_update = false
+git_release_body = """
+Released together with the npm package [`ai-sdk-catalog-settings@{{ version }}`](https://github.com/sincekmori/ai-sdk-utils/releases/tag/ai-sdk-catalog-settings@{{ version }}), under the same version.
+What changed in it, in the crate or in the package, is in [the package's changelog](https://github.com/sincekmori/ai-sdk-utils/blob/main/packages/catalog-settings/CHANGELOG.md).
+"""
