@@ -14,7 +14,7 @@ It also shows the screen's documentation in the system's browser.
 
 ```toml
 # src-tauri/Cargo.toml
-tauri-plugin-ai-sdk-catalog = "0.1"
+tauri-plugin-ai-sdk-catalog = "0.2"
 ```
 
 ```rust
