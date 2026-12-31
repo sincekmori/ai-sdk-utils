@@ -232,7 +232,8 @@ await generateText({ model: "chat", prompt: "Hello!" });
 const registry = createProviderRegistry({ ai, other });
 ```
 
-`ai.describe("chat")` returns what the config says about the model behind a role or an address: its `key`, `provider`, `model`, `route`, `vendor`, the id the vendor's SDK is given (`as`), and its effective `settings` and `cost`.
+`ai.describe("chat")` returns what the config says about the model behind a role or an address: its provider, its vendor, the names it goes by, and its effective `settings` and `cost`.
+The type `ModelInfo` lists every field.
 Vendor-native tools come from the vendor's package as usual (`google.tools.googleSearch({})`).
 
 The catalog also lists what its config names, for a settings screen or a model picker:
@@ -246,6 +247,8 @@ ai.configuredModels("acme"); // ["acme:gemini-3.8-flash", "acme:gpt-6-astra"]
 `configuredModels` gives the addresses of the models the config names, of one provider or, with no argument, of all: the ones listed under `models`, then the ones only a role points at.
 A model needs no naming to be used, so this is what the config says, not everything a provider serves.
 Each address goes into `ai(...)` or `ai.describe(...)`.
+
+[`ai-sdk-catalog-settings`](../catalog-settings) is a ready-made settings screen: a React component, with a Tauri plugin for the config file and the keys.
 
 ## Layering configs
 

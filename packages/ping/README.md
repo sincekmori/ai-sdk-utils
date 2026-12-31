@@ -33,6 +33,14 @@ if (result.success) {
 
 `ping` never rejects: every failure, from a wrong key to a network that cannot be reached, comes back as `{ success: false, error }`.
 
+The second argument is optional.
+`abortSignal` stops the probe early, after a timeout for example; the result is then a failure whose `error` is the signal's reason.
+`providerOptions` and `prompt` are passed on to `streamText`.
+
+```typescript
+const result = await ping(model, { abortSignal: AbortSignal.timeout(10_000) });
+```
+
 Works with any AI SDK-compatible provider:
 
 ```typescript

@@ -76,6 +76,7 @@ An app that offers to put everything back as it was installed calls `forget_keys
 The file names are `CONFIG_FILE` and `KEYS_FILE`, for an app that shows its user where the config is.
 
 The plugin's commands do not run on the main thread, since a keychain may ask the user a question and wait for the answer.
+For the same reason, call `forget_keys` off the main thread.
 
 ## License
 

@@ -90,8 +90,10 @@ Everything above plus `options`, a role with settings of its own, and your own g
 
 By default `{env:NAME}` is an environment variable. An app that gets none (a desktop app, a web
 page) passes its own lookup as the `env` option of `createCatalog`, and the same config works
-there. A key can also be written into the config as it is, which suits an app whose settings
-screen stores it.
+there.
+
+A key can also be written into the config as it is, but then whoever can read the file has the key.
+The ready-made settings screen, `ai-sdk-catalog-settings`, writes `{env:NAME}` instead and [stores the key outside the config](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
 
 The lookup only serves `{env:NAME}`. A provider without an `apiKey` at the vendor's own endpoint
 is left to the vendor's SDK, which reads its own environment variable, so a config meant to work

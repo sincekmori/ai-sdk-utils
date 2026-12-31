@@ -6,12 +6,13 @@ A monorepo of small companion libraries for the [Vercel AI SDK](https://ai-sdk.d
 
 | Package                                                | Description                                                                                          |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| [`ai-sdk-local-fetch`](packages/local-fetch)           | Use AI SDK `streamText` directly on the client — no server required.                                 |
 | [`ai-sdk-ping`](packages/ping)                         | Ping an AI SDK `LanguageModel` to verify it is reachable and configured.                             |
 | [`ai-sdk-catalog`](packages/catalog)                   | Describe providers, gateway layouts, and roles in one config file, and get a standard provider back. |
 | [`ai-sdk-catalog-settings`](packages/catalog-settings) | The settings screen for apps that use `ai-sdk-catalog`: a React component and a Tauri plugin.        |
 
 The Tauri plugin is a Rust crate, [`tauri-plugin-ai-sdk-catalog`](packages/catalog-settings/plugin), published to crates.io.
+
+The [documentation site](https://sincekmori.github.io/ai-sdk-utils/) has guides and a configuration reference for `ai-sdk-catalog`, in English and Japanese.
 
 ## Development
 
@@ -25,6 +26,8 @@ pnpm typecheck      # tsc --noEmit across packages
 pnpm lint           # oxlint
 pnpm format         # oxfmt --write .
 pnpm format:check   # oxfmt --check .
+pnpm docs:dev       # serve the documentation site (docs/) locally
+pnpm docs:build     # build the documentation site
 ```
 
 ### Tooling
@@ -74,3 +77,4 @@ Merging the "Version Packages" PR publishes the crate to crates.io by trusted pu
 That step is [release-plz](https://release-plz.dev), in [`release-plz.yml`](.github/workflows/release-plz.yml): it publishes the crate's version when crates.io does not have it yet.
 A release in which only the package changed publishes the crate again with the same code, so that the versions stay the same.
 The crate's own checks (`cargo fmt`, `clippy`, tests and docs on Windows, macOS and Linux, and `cargo-deny`) run in [`rust.yml`](.github/workflows/rust.yml) for a change that can reach it.
+Security advisories and yanked dependencies appear without a change here, so [`rust-advisories.yml`](.github/workflows/rust-advisories.yml) looks for them on a schedule.
