@@ -319,6 +319,18 @@
           "markdownDescription": "Denies the lookup command without any pre-configured scope."
         },
         {
+          "description": "Enables the open_docs command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-open-docs",
+          "markdownDescription": "Enables the open_docs command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the open_docs command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-open-docs",
+          "markdownDescription": "Denies the open_docs command without any pre-configured scope."
+        },
+        {
           "description": "Enables the save command without any pre-configured scope.",
           "type": "string",
           "const": "allow-save",
@@ -343,10 +355,10 @@
           "markdownDescription": "Denies the set_key command without any pre-configured scope."
         },
         {
-          "description": "Everything the settings screen needs: read and save the app's config file, and look up and store its keys.\n#### This default permission set includes:\n\n- `allow-load`\n- `allow-save`\n- `allow-lookup`\n- `allow-set-key`",
+          "description": "Everything the settings screen needs: read and save the app's config file, look up and store its keys, and open a page of its documentation in the system's browser.\n#### This default permission set includes:\n\n- `allow-load`\n- `allow-save`\n- `allow-lookup`\n- `allow-set-key`\n- `allow-open-docs`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Everything the settings screen needs: read and save the app's config file, and look up and store its keys.\n#### This default permission set includes:\n\n- `allow-load`\n- `allow-save`\n- `allow-lookup`\n- `allow-set-key`"
+          "markdownDescription": "Everything the settings screen needs: read and save the app's config file, look up and store its keys, and open a page of its documentation in the system's browser.\n#### This default permission set includes:\n\n- `allow-load`\n- `allow-save`\n- `allow-lookup`\n- `allow-set-key`\n- `allow-open-docs`"
         }
       ]
     }

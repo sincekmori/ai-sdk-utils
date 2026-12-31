@@ -29,6 +29,21 @@ pub enum Error {
     /// Tauri could not run a command's work to its end.
     #[error(transparent)]
     Tauri(#[from] tauri::Error),
+    /// The address the screen asked for is not a page of its documentation,
+    /// and the plugin opens nothing else.
+    #[error(
+        "only the documentation of ai-sdk-catalog is opened, and this is not a page of it: {0}"
+    )]
+    NotDocs(String),
+    /// The system has no browser to hand a page to, or would not start it.
+    /// The sentence names the page, for the user to open by hand.
+    #[error("the system could not open {url} in a browser: {source}")]
+    Browser {
+        /// The page that was to be opened.
+        url: String,
+        /// What the system said.
+        source: std::io::Error,
+    },
 }
 
 /// A keychain that is there but stays shut is the user's to open, so it gets

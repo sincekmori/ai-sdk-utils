@@ -216,3 +216,57 @@ describe("holding what is not saved yet", () => {
 		expect(store.get().json.problem).toContain('No vendor "mistral"');
 	});
 });
+
+/** A host with a way to the browser, and the pages it was asked to show. */
+const browsing = (base: Host): { host: Host; shown: string[] } => {
+	const shown: string[] = [];
+	const open = (url: string): Promise<void> => {
+		shown.push(url);
+		return Promise.resolve();
+	};
+	return { host: { ...base, open }, shown };
+};
+
+describe("following a link of the screen", () => {
+	const page = "https://sincekmori.github.io/ai-sdk-utils/catalog/configuration/";
+
+	it("leaves the link to the window when the host says no way to the browser", async () => {
+		const { store } = await opened({});
+
+		expect(store.get().open(page)).toBeUndefined();
+	});
+
+	it("shows the page the way the host says", async () => {
+		const { host, shown } = browsing(memoryHost());
+		const store = createSettings({ host, roles });
+
+		const refusal = await store.get().open(page);
+
+		expect(shown).toStrictEqual([page]);
+		expect(refusal).toBeUndefined();
+	});
+
+	it("gives the reason the host could not, in the host's own words", async () => {
+		const host: Host = {
+			...memoryHost(),
+			open: () => Promise.reject(new Error("The system has no browser.")),
+		};
+		const store = createSettings({ host, roles });
+
+		const refusal = await store.get().open(page);
+
+		expect(refusal).toStrictEqual({ reason: "The system has no browser." });
+	});
+
+	it("goes by the host the app has now", async () => {
+		const { store, host: without } = await opened({});
+		const { host, shown } = browsing(without);
+
+		store.use({ host, roles });
+		await store.get().open(page);
+		store.use({ host: without, roles });
+
+		expect(shown).toStrictEqual([page]);
+		expect(store.get().open(page)).toBeUndefined();
+	});
+});

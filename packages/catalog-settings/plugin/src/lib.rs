@@ -1,6 +1,7 @@
 //! The half of the settings screen of `ai-sdk-catalog-settings` that cannot
-//! run in a webview: reading and writing the app's config file, and keeping
-//! keys in the system keychain.
+//! run in a webview: reading and writing the app's config file, keeping keys
+//! in the system keychain, and showing a page of the screen's documentation
+//! in the system's browser.
 //!
 //! An app adds it in one line:
 //!
@@ -29,6 +30,7 @@ use tauri::{
 };
 
 mod commands;
+mod docs;
 mod error;
 mod files;
 mod keys;
@@ -81,7 +83,8 @@ impl Builder {
                 commands::load,
                 commands::save,
                 commands::lookup,
-                commands::set_key
+                commands::set_key,
+                commands::open_docs
             ])
             .setup(move |app, _api| {
                 let app_dir = match self.app_dir {

@@ -1,3 +1,3 @@
 [default]
-description = "Everything the settings screen needs: read and save the app's config file, and look up and store its keys."
-permissions = ["allow-load", "allow-save", "allow-lookup", "allow-set-key"]
+description = "Everything the settings screen needs: read and save the app's config file, look up and store its keys, and open a page of its documentation in the system's browser."
+permissions = ["allow-load", "allow-save", "allow-lookup", "allow-set-key", "allow-open-docs"]

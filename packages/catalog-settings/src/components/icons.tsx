@@ -5,7 +5,11 @@ import type { JSX, ReactNode } from "react";
 
 // The few marks the screen needs, drawn here so the package brings no icon set.
 // Each is decoration beside something that says the same, so each is hidden
-// from a screen reader.
+// from a screen reader. How large a mark is, the stylesheet says, in rem: a
+// mark grows with the page's text like everything else (see `.acs-icon` in
+// styles.css). The width and height written here are the same size at the
+// usual 16px, for a mark the stylesheet has not reached: without them it would
+// be drawn as large as the browser draws an image of no size.
 
 const Icon = ({ children }: { children: ReactNode }): JSX.Element => (
 	<svg
@@ -38,6 +42,19 @@ const PlusIcon = (): JSX.Element => (
 );
 
 /**
+ * An arrow that leaves a box by its corner: the mark of a link that opens
+ * outside the app. It stands after the link's words, as tall as they are, and
+ * is turned around where the text runs the other way (see `.acs-link` in
+ * styles.css).
+ */
+const ExternalLinkIcon = (): JSX.Element => (
+	<Icon>
+		<path d="M12 9v3a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12V5.5A1.5 1.5 0 0 1 4 4h3" />
+		<path d="M10 2.5h3.5V6M13.5 2.5L7 9" />
+	</Icon>
+);
+
+/**
  * A cross on a disc: the mark that takes one line away. The disc is the
  * button's own colour, a quiet grey, and the cross is cut out of it in the
  * colour of the page.
@@ -58,4 +75,4 @@ const RemoveIcon = (): JSX.Element => (
 /** A small ring that turns while something is under way. */
 const Spinner = (): JSX.Element => <span className="acs-spinner" aria-hidden="true" />;
 
-export { ChevronIcon, PlusIcon, RemoveIcon, Spinner };
+export { ChevronIcon, ExternalLinkIcon, PlusIcon, RemoveIcon, Spinner };

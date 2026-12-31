@@ -6,6 +6,10 @@
  * screen takes that app's colours, light or dark, with nothing to set up. The
  * last value of each line below is used where there is no theme.
  *
+ * Every size is in rem, so the screen is as large as the page's text makes
+ * it: it follows the page's root font size, as it follows a zoom of the whole
+ * page. Only lines are in px: a border, a focus ring, a shadow.
+ *
  * An app can also say a value itself, by setting a name on the screen's
  * element or on any element around it: --acs-bg, --acs-fg, --acs-soft,
  * --acs-quiet, --acs-line, --acs-field, --acs-main, --acs-on-main, --acs-ring,
@@ -19,7 +23,9 @@
  * - a section by its heading;
  * - a thing (one provider, the roles) by a surface: a muted background, no line;
  * - a field by a box: the page's background, with a line around it;
- * - the row that belongs to the whole screen by a rule above it.
+ * - the row that belongs to the whole screen by a rule above it;
+ * - a way out of the screen, to a page of the documentation, by small quiet
+ *   words with a line under them, and after them an arrow that leaves a box.
  */
 .acs {
 	--_acs-bg: var(--acs-bg, var(--background, #ffffff));
@@ -152,6 +158,7 @@
 }
 .acs-input:focus-visible,
 .acs-button:focus-visible,
+.acs-link:focus-visible,
 .acs-tile-head:focus-visible {
 	outline: 2px solid var(--_acs-ring);
 	outline-offset: 1px;
@@ -300,18 +307,31 @@
 }
 .acs-remove:focus-visible {
 	outline: 2px solid var(--_acs-ring);
-	outline-offset: -4px;
+	outline-offset: -0.25rem;
 }
 
-/* The last row of the screen: the switch to the config as text. */
+/*
+ * The last row of the screen: the switch to the config as text, the link to
+ * the page that shows what such a text looks like, and, at the row's end, the
+ * button that saves the text. A row too narrow for all of them breaks between
+ * them, never inside their words, and the button keeps to the end of its line.
+ */
 .acs-foot {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem;
+	gap: 0.5rem 0.75rem;
 	margin-top: -0.5rem;
 	padding-top: 1rem;
 	border-top: 1px solid var(--_acs-line);
+	white-space: nowrap;
+}
+.acs-foot > .acs-button {
+	margin-inline-start: auto;
+}
+/* Why the link's page could not be shown stands under the row, on a line of its own, and breaks as its own rule says. */
+.acs-foot > .acs-error {
+	flex-basis: 100%;
 }
 .acs-switch {
 	display: flex;
@@ -357,10 +377,39 @@
 .acs-switch input:disabled {
 	opacity: 0.5;
 }
+/* Its colour and its line are said here: a page gives its links a blue of its own, or takes their line away. */
+.acs-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.125rem;
+	border-radius: 2px;
+	color: var(--_acs-quiet);
+	font-size: 0.75rem;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.acs-link:hover {
+	color: var(--_acs-fg);
+}
+/* The arrow that leaves a box, as tall as the words. It points the way the text runs. */
+.acs-link .acs-icon {
+	width: 1em;
+	height: 1em;
+}
+.acs-link:dir(rtl) .acs-icon {
+	transform: scaleX(-1);
+}
 
-/* A question in front of everything else: in the top layer, and still inside .acs, whose values it takes. */
+/*
+ * A question in front of everything else: in the top layer, and still inside
+ * .acs, whose values it takes. It stands in the middle of the window by its
+ * margin, which is said here and not left to the browser's own rule for a
+ * dialog: a page that takes the margin of every element away (Tailwind's
+ * preflight does) would put the question in the window's corner.
+ */
 .acs-dialog {
 	width: min(21rem, calc(100vw - 2rem));
+	margin: auto;
 	padding: 1.25rem;
 	border: 1px solid var(--_acs-line);
 	border-radius: calc(var(--_acs-radius) + 4px);
@@ -381,15 +430,21 @@
 	font-weight: 600;
 }
 
-/* Marks. */
+/* Marks. A mark is 1rem square; the cross on its disc is a little larger, and the arrow after a link's words is as tall as they are. */
 .acs-icon {
 	flex: none;
+	width: 1rem;
+	height: 1rem;
+}
+.acs-remove .acs-icon {
+	width: 1.125rem;
+	height: 1.125rem;
 }
 .acs-spinner {
 	flex: none;
 	width: 0.875rem;
 	height: 0.875rem;
-	border: 2px solid var(--_acs-line);
+	border: 0.125rem solid var(--_acs-line);
 	border-top-color: var(--_acs-quiet);
 	border-radius: 50%;
 	animation: acs-turn 0.7s linear infinite;

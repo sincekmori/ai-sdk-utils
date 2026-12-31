@@ -30,6 +30,7 @@ const ar: Labels = {
 	remove: "حذف",
 	removeSure: (name) => `هل تريد حذف المزوّد «\u2068${name}\u2069»؟ لا يمكن التراجع عن هذا الإجراء.`,
 	editAsJson: "تعديل بتنسيق JSON",
+	configGuide: "أمثلة",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "مطلوب";
@@ -63,6 +64,7 @@ const de: Labels = {
 	remove: "Löschen",
 	removeSure: (name) => `Den Anbieter „${name}“ löschen? Das lässt sich nicht rückgängig machen.`,
 	editAsJson: "Als JSON bearbeiten",
+	configGuide: "Beispiele",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Erforderlich";
@@ -96,6 +98,7 @@ const en: Labels = {
 	remove: "Delete",
 	removeSure: (name) => `Delete the provider "${name}"? This cannot be undone.`,
 	editAsJson: "Edit as JSON",
+	configGuide: "Examples",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Required";
@@ -129,6 +132,7 @@ const es: Labels = {
 	remove: "Eliminar",
 	removeSure: (name) => `¿Eliminar el proveedor «${name}»? Esta acción no se puede deshacer.`,
 	editAsJson: "Editar como JSON",
+	configGuide: "Ejemplos",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obligatorio";
@@ -166,6 +170,7 @@ const fa: Labels = {
 	remove: "حذف",
 	removeSure: (name) => `ارائه‌دهندهٔ «\u2068${name}\u2069» حذف شود؟ این کار قابل بازگشت نیست.`,
 	editAsJson: "ویرایش به‌صورت JSON",
+	configGuide: "نمونه‌ها",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "الزامی";
@@ -199,6 +204,7 @@ const fr: Labels = {
 	remove: "Supprimer",
 	removeSure: (name) => `Supprimer le fournisseur « ${name} » ? Cette action est irréversible.`,
 	editAsJson: "Modifier en JSON",
+	configGuide: "Exemples",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obligatoire";
@@ -236,6 +242,7 @@ const he: Labels = {
 	remove: "מחיקה",
 	removeSure: (name) => `למחוק את הספק "\u2068${name}\u2069"? פעולה זו אינה ניתנת לביטול.`,
 	editAsJson: "עריכה כ‑JSON",
+	configGuide: "דוגמאות",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "שדה חובה";

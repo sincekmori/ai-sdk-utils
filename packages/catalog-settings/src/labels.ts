@@ -37,6 +37,10 @@ interface Labels {
 	removeSure: (name: string) => string;
 	/** The switch to the config as text. */
 	editAsJson: string;
+	/** The link beside that switch, to the page of the documentation that shows what such a text looks like. */
+	configGuide: string;
+	/** Where that link leads, for a language the documentation is written in. Left out, the link leads to the English page. */
+	configGuideUrl?: string;
 	/** What is wrong with a field. */
 	problem: (field: CheckedField, kind: FieldProblem) => string;
 	/** The config file could not be read at all. */

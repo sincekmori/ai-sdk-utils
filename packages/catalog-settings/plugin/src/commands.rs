@@ -2,8 +2,9 @@
 //! `Host` interface on the TypeScript side (`tauriHost`).
 //!
 //! None of them runs on the main thread, where an app's windows live: a file
-//! is read from a disk, and a keychain may ask the user a question and wait
-//! for the answer. Each goes to the pool of threads that may block.
+//! is read from a disk, a keychain may ask the user a question and wait for
+//! the answer, and a browser takes its time to start. Each goes to the pool of
+//! threads that may block.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -12,6 +13,7 @@ use serde::Serialize;
 use tauri::{State, command};
 
 use crate::Result;
+use crate::docs;
 use crate::files::{self, ConfigFile};
 use crate::keys::Keys;
 
@@ -73,4 +75,12 @@ pub(crate) async fn set_key(
 ) -> Result<()> {
     let keys = Arc::clone(&keys);
     waiting(move || keys.set(&name, value.as_deref())).await
+}
+
+/// Shows a page of the screen's documentation in the system's browser. An
+/// address anywhere else is refused.
+#[command]
+pub(crate) async fn open_docs(url: String) -> Result<()> {
+    let page = docs::page(&url)?;
+    waiting(move || docs::show(&page)).await
 }

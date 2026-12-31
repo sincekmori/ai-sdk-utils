@@ -67,6 +67,13 @@ interface Settings extends Snapshot, Actions {
 	saveJson: () => Outcome;
 	/** Reads the config file again. */
 	reload: () => Promise<void>;
+	/**
+	 * Shows a web page in the user's browser, the way the host says
+	 * (`Host.open`), and gives why the host could not. A host that says no way
+	 * gives nothing at once, not even a promise: a link of the screen then stays
+	 * an ordinary one, which the window the screen is in follows.
+	 */
+	open: (url: string) => Outcome | undefined;
 }
 
 /** The settings of one app, for whoever shows them or works them. */

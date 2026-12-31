@@ -110,4 +110,4 @@ function actionsOf(
 	};
 }
 
-export { type Actions, actionsOf, type Outcome };
+export { type Actions, actionsOf, type Outcome, refusalOf };

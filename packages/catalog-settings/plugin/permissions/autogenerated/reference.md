@@ -1,6 +1,6 @@
 ## Default Permission
 
-Everything the settings screen needs: read and save the app's config file, and look up and store its keys.
+Everything the settings screen needs: read and save the app's config file, look up and store its keys, and open a page of its documentation in the system's browser.
 
 #### This default permission set includes the following:
 
@@ -8,6 +8,7 @@ Everything the settings screen needs: read and save the app's config file, and l
 - `allow-save`
 - `allow-lookup`
 - `allow-set-key`
+- `allow-open-docs`
 
 ## Permission Table
 
@@ -66,6 +67,32 @@ Enables the lookup command without any pre-configured scope.
 <td>
 
 Denies the lookup command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ai-sdk-catalog:allow-open-docs`
+
+</td>
+<td>
+
+Enables the open_docs command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`ai-sdk-catalog:deny-open-docs`
+
+</td>
+<td>
+
+Denies the open_docs command without any pre-configured scope.
 
 </td>
 </tr>

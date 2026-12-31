@@ -227,6 +227,13 @@ async function runChecks(host: Host, report: Report = quiet): Promise<Line[]> {
 		step("writes no key into the config file", () =>
 			Promise.resolve(!now().text.includes(standInKey)),
 		),
+		step("opens nothing but the documentation in the user's browser", async () => {
+			// Only a refusal is asked for: a page of the documentation would be opened for real.
+			const elsewhere = "https://example.com/";
+			const refusal = await now().open(elsewhere);
+			// A host with no way to the browser opens nothing at all.
+			return host.open === undefined || (refusal?.reason ?? "").includes(elsewhere);
+		}),
 	];
 	return inTurn(steps, report);
 }

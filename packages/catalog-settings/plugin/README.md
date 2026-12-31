@@ -8,6 +8,7 @@ The Tauri side of [`ai-sdk-catalog-settings`](https://www.npmjs.com/package/ai-s
 
 The screen runs in a webview, which can neither write a file nor reach the system keychain.
 This plugin does both for it: it reads and saves the app's config file, and it stores and looks up the keys the config names.
+It also shows the screen's documentation in the system's browser.
 
 ## Use
 
@@ -77,6 +78,13 @@ The file names are `CONFIG_FILE` and `KEYS_FILE`, for an app that shows its user
 
 The plugin's commands do not run on the main thread, since a keychain may ask the user a question and wait for the answer.
 For the same reason, call `forget_keys` off the main thread.
+
+## The link to the documentation
+
+The screen has a link to the page of the documentation that explains the config file.
+A Tauri window opens no new window for a link unless its app says so, so the plugin follows the link: it hands the page to the system's browser.
+The command is `open_docs`, and `ai-sdk-catalog:default` allows it.
+It opens the pages under `https://sincekmori.github.io/ai-sdk-utils/` and refuses every other address, so the permission cannot be used to send the user anywhere else.
 
 ## License
 
