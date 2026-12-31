@@ -3770,7 +3770,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-ai-sdk-catalog"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "keyring",
  "keyring-core",

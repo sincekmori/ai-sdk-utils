@@ -1,5 +1,11 @@
 # ai-sdk-ping
 
+## 0.4.1
+
+### Patch Changes
+
+- c815c35: The README describes the second argument of `ping`: `abortSignal`, `providerOptions` and `prompt`.
+
 ## 0.4.0
 
 ### Minor Changes
