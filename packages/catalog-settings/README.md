@@ -131,7 +131,7 @@ const { catalog, ready } = await readSnapshot({ host, roles });
 
 ```toml
 # src-tauri/Cargo.toml
-tauri-plugin-ai-sdk-catalog = "0.1"
+tauri-plugin-ai-sdk-catalog = "0.2"
 ```
 
 ```rust
