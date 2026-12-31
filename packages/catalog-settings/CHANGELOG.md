@@ -1,5 +1,16 @@
 # ai-sdk-catalog-settings
 
+## 0.1.5
+
+### Patch Changes
+
+- c815c35: The README's example of calling a model compiles in strict TypeScript.
+  The README also corrects which models are on offer for a provider at another address than its vendor's, and says to call `forget_keys` off the main thread.
+- Updated dependencies [c815c35]
+- Updated dependencies [c815c35]
+  - ai-sdk-catalog@0.15.1
+  - ai-sdk-ping@0.4.1
+
 ## 0.1.4
 
 ### Patch Changes

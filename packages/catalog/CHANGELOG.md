@@ -1,5 +1,11 @@
 # ai-sdk-catalog
 
+## 0.15.1
+
+### Patch Changes
+
+- c815c35: The README points to the type `ModelInfo` for all that `describe` returns, and to `ai-sdk-catalog-settings` for a ready-made settings screen.
+
 ## 0.15.0
 
 ### Minor Changes
