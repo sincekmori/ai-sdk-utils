@@ -75,8 +75,8 @@ No vendor is asked for a list of its models, since a gateway has none to give.
 A role is offered:
 
 - the models a provider's config names under `models`, when it names any;
-- otherwise, for a provider at its vendor's own address, the models of the price table that comes with `ai-sdk-catalog`: the vendor's language models, the newest first;
-- otherwise, for a server that speaks OpenAI's API at another address, what that server reports at `/models`.
+- otherwise, for a server that speaks OpenAI's API at another address, what that server reports at `/models`;
+- otherwise, the models of the price table that comes with `ai-sdk-catalog`: the vendor's language models, the newest first.
 
 A model in none of these is written into the config as JSON.
 
@@ -109,12 +109,14 @@ A server that only speaks Chat Completions gets `"api": "chat"`, written as JSON
 The app's own code asks the catalog for a model by role.
 
 ```ts
-if (settings.ready) {
-  streamText({ model: settings.catalog("default"), prompt });
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
 }
 ```
 
-`settings.ready` says whether every role the app needs has a model and its key.
+`ready` says whether every role the app needs has a model and its key.
+It is never true without a `catalog`: checking both is for TypeScript.
 A window without the settings screen reads the same thing once, without React:
 
 ```ts
@@ -187,6 +189,7 @@ Where the system has no keychain to offer, such as a Linux machine with no Secre
 
 Deleting the app's directories does not delete its keys, since the keychain is not in them.
 An app that offers to put everything back as it was installed calls `tauri_plugin_ai_sdk_catalog::forget_keys(&app)`: it removes every entry the keychain holds under the app's service name, and `keys.json`.
+Call it off the main thread, since a keychain may ask the user a question and wait for the answer.
 The file names are `CONFIG_FILE` and `KEYS_FILE`, for an app that shows its user where the config is.
 
 ## Languages and looks
@@ -241,10 +244,12 @@ pnpm --filter ai-sdk-catalog-settings-example tauri dev
 `http://localhost:5183/?review` puts every situation the screen meets on one page, each on a config of its own: the first start, one provider, two providers, a gateway's config saved as JSON with and without its key, a wrong key, a file that is no longer JSON, and a key store that refuses.
 `?scenario=two` opens one of them alone, with the app's own feature below it; the names are in [`src/scenarios.ts`](examples/tauri-app/src/scenarios.ts).
 The **Part names** button draws each part's `data-acs-part` on it, to point at a part by.
+The commands below are run in `examples/tauri-app`.
 `node scripts/sandbox.ts two` puts a scenario into `.sandbox/`.
 `tauri dev -- -- --real` uses the real places, the system keychain and the vendors' real endpoints.
 
 `node scripts/check.ts` runs the example's checks in Node, on a config in memory.
+It uses the built packages and the stand-in server, so run `pnpm build` at the root of the repository and start `mock` first.
 `node scripts/self-check.ts` builds the app and runs the same checks inside it, with no window and nobody at the screen: it adds every vendor, adds a server at its own address, saves a gateway's config as JSON, and has every model called at the stand-in server, through the plugin and the HTTP plugin.
 
 ## License

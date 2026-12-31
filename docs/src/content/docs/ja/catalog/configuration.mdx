@@ -86,8 +86,10 @@ vendor 本来の接続先を使う provider が1つと、role が1つです。
 ## 秘密の値
 
 既定では、`{env:名前}` は環境変数です。環境変数を受け取れないアプリ（デスクトップアプリ、Web ページ）は、
-`createCatalog` の `env` に自分の探し方を渡します。設定は同じものが使えます。鍵を設定にそのまま書くことも
-でき、設定画面が鍵を保存するアプリにはこの形が向いています。
+`createCatalog` の `env` に自分の探し方を渡します。設定は同じものが使えます。
+
+鍵を設定にそのまま書くこともできますが、その場合、ファイルを読める人は誰でも鍵を手に入れられます。
+すぐに使える設定画面の `ai-sdk-catalog-settings` は、代わりに `{env:名前}` を書き、[鍵を設定の外に保存します](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored)。
 
 この探し方が使われるのは `{env:名前}` だけです。vendor 本来の接続先で `apiKey` を書いていない provider
 は、vendor の SDK が自分の環境変数を読みます。そのため、shell の外でも使う設定には、鍵を名前で

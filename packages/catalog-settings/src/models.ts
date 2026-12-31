@@ -11,10 +11,10 @@ import { isOwn, trimmed } from "./vendors.ts";
 // none to give, so the list comes from what is already here.
 //
 // 1. A provider whose config names its models offers those.
-// 2. A provider at its vendor's own address offers the models of the price
-//    table that comes with ai-sdk-catalog.
-// 3. A server that speaks OpenAI's API at another address (Ollama, LM Studio)
+// 2. A server that speaks OpenAI's API at another address (Ollama, LM Studio)
 //    is asked for its models, the one such request there is a common form of.
+// 3. Any other provider offers its vendor's models of the price table that
+//    comes with ai-sdk-catalog.
 //
 // A model in none of these is written into the config as JSON.
 
