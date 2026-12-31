@@ -139,6 +139,9 @@ tauri::Builder::default()
 "permissions": ["ai-sdk-catalog:default"]
 ```
 
+The crate and this package are released together, under the same version.
+An app keeps both on the same minor version, as it does with the plugins of Tauri itself.
+
 The capability is for every window that reads the config: the one with the settings screen, and each one that calls a model.
 The plugin's commands do not run on the main thread, since a keychain may ask the user a question and wait for the answer.
 

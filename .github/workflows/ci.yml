@@ -31,6 +31,12 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
+      # The Tauri plugin's crate is released under the version of its npm
+      # package, which the release writes to both. This fails for a change that
+      # moves one of the two alone.
+      - name: Check the crate has its package's version
+        run: node scripts/sync-crate-version.ts --check
+
       - name: Typecheck
         run: pnpm typecheck
 

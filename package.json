@@ -24,7 +24,7 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "changeset": "changeset",
-    "version": "changeset version && node scripts/sync-readme-versions.ts",
+    "version": "changeset version && node scripts/sync-readme-versions.ts && node scripts/sync-crate-version.ts",
     "release": "changeset publish"
   },
   "devDependencies": {

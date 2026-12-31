@@ -37,6 +37,9 @@ import { tauriHost } from "ai-sdk-catalog-settings/tauri";
 const host = tauriHost();
 ```
 
+The crate and the npm package are released together, under the same version.
+An app keeps both on the same minor version, as it does with the plugins of Tauri itself.
+
 The [package's README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) shows the screen and the rest of the page side.
 
 ## Where things are stored

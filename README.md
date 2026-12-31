@@ -61,7 +61,16 @@ A "Version Packages" PR with any other changeset waits for a maintainer, and wit
 
 ### The crate
 
-`tauri-plugin-ai-sdk-catalog` is released by [release-plz](https://release-plz.dev), apart from the npm packages and with a version of its own.
-A change to the crate on `main` opens a "chore: release tauri-plugin-ai-sdk-catalog" PR, which moves the version by the conventional commits since the last release and writes the crate's changelog.
-Merging that PR publishes the crate to crates.io by trusted publishing, with no registry token, and makes its tag and GitHub release.
+`tauri-plugin-ai-sdk-catalog` has the version of its npm package, `ai-sdk-catalog-settings`, and the two are released together, as the two halves of each of Tauri's own plugins are.
+An app then knows which crate goes with which package: the one with the same version.
+
+Changesets decides that version.
+A change to the crate is described by a changeset for `ai-sdk-catalog-settings`, like a change to the package, and the package's changelog is the changelog of both.
+The "Version Packages" PR writes the package's new version to the crate too ([`scripts/sync-crate-version.ts`](scripts/sync-crate-version.ts)), and CI fails when the two differ.
+While the version is 0.x, a change that breaks the crate's Rust API is a `minor` changeset, since cargo takes a new 0.y.z by itself.
+In the "Version Packages" PR, [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks) compares the crate's public API with the last release, and fails when the API broke and the version moved too little for it.
+
+Merging the "Version Packages" PR publishes the crate to crates.io by trusted publishing, with no registry token, and makes its tag and GitHub release.
+That step is [release-plz](https://release-plz.dev), in [`release-plz.yml`](.github/workflows/release-plz.yml): it publishes the crate's version when crates.io does not have it yet.
+A release in which only the package changed publishes the crate again with the same code, so that the versions stay the same.
 The crate's own checks (`cargo fmt`, `clippy`, tests and docs on Windows, macOS and Linux, and `cargo-deny`) run in [`rust.yml`](.github/workflows/rust.yml) for a change that can reach it.

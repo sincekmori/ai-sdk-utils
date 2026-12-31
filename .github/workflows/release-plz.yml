@@ -1,7 +1,13 @@
 name: release-plz
 
-# Releases the crate of this repository, tauri-plugin-ai-sdk-catalog, to
-# crates.io. The npm packages are released by release.yml.
+# Publishes the crate of this repository, tauri-plugin-ai-sdk-catalog, to
+# crates.io. The npm packages are published by release.yml.
+#
+# The crate has the version of its npm package, ai-sdk-catalog-settings. The
+# "Version Packages" pull request of release.yml writes that version to the
+# crate's Cargo.toml (scripts/sync-crate-version.ts), and merging it starts
+# this workflow beside release.yml: one publishes the crate and the other the
+# package, under the same number.
 on:
   push:
     branches: [main]
@@ -14,7 +20,7 @@ on:
 
 jobs:
   # Publishes a version that crates.io does not have yet, and makes its git tag
-  # and GitHub release: what happens once a release pull request is merged.
+  # and GitHub release. With a version that is already there, it does nothing.
   release-plz-release:
     name: release-plz release
     runs-on: ubuntu-latest
@@ -37,44 +43,3 @@ jobs:
           config: packages/catalog-settings/release-plz.toml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # Opens or updates the release pull request, which moves the version and
-  # writes the changelog.
-  release-plz-pr:
-    name: release-plz pr
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    concurrency:
-      group: release-plz-${{ github.ref }}
-      cancel-in-progress: false
-    steps:
-      # GitHub starts no workflow for a pull request opened with GITHUB_TOKEN;
-      # with a GitHub App token the crate's CI runs for it. The App is the one
-      # release.yml uses, and is optional in the same way.
-      - name: Mint a GitHub App token
-        id: app-token
-        if: vars.APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@v3
-        with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
-      # release-pr runs cargo-semver-checks, which builds the crate's docs, and
-      # with them Tauri.
-      - name: Install what Tauri links against on Linux
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev
-      - uses: release-plz/action@v0.5
-        with:
-          command: release-pr
-          manifest_path: packages/catalog-settings/Cargo.toml
-          config: packages/catalog-settings/release-plz.toml
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
