@@ -1,6 +1,7 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
+import { configGuides } from "../docs.ts";
 import type { Labels } from "../labels.ts";
 
 // The screen in the languages whose names begin with i to p.
@@ -26,6 +27,7 @@ const id: Labels = {
 	remove: "Hapus",
 	removeSure: (name) => `Hapus penyedia "${name}"? Tindakan ini tidak bisa dibatalkan.`,
 	editAsJson: "Sunting sebagai JSON",
+	configGuide: "Contoh",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Wajib diisi";
@@ -59,6 +61,7 @@ const it: Labels = {
 	remove: "Elimina",
 	removeSure: (name) => `Eliminare il provider "${name}"? L'operazione non può essere annullata.`,
 	editAsJson: "Modifica come JSON",
+	configGuide: "Esempi",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obbligatorio";
@@ -92,6 +95,8 @@ const ja: Labels = {
 	remove: "削除",
 	removeSure: (name) => `プロバイダー「${name}」を削除しますか？この操作は元に戻せません。`,
 	editAsJson: "JSON で編集",
+	configGuide: "設定例",
+	configGuideUrl: configGuides.ja,
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "入力してください";
@@ -125,6 +130,7 @@ const ko: Labels = {
 	remove: "삭제",
 	removeSure: (name) => `제공업체 "${name}"을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.`,
 	editAsJson: "JSON으로 편집",
+	configGuide: "설정 예시",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "필수 항목입니다";
@@ -158,6 +164,7 @@ const pl: Labels = {
 	remove: "Usuń",
 	removeSure: (name) => `Usunąć dostawcę „${name}”? Tej operacji nie można cofnąć.`,
 	editAsJson: "Edytuj jako JSON",
+	configGuide: "Przykłady",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Wymagane";
@@ -191,6 +198,7 @@ const ptBR: Labels = {
 	remove: "Excluir",
 	removeSure: (name) => `Excluir o provedor "${name}"? Esta ação não pode ser desfeita.`,
 	editAsJson: "Editar como JSON",
+	configGuide: "Exemplos",
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obrigatório";

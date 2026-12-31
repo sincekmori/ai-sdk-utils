@@ -7,7 +7,7 @@ The settings screen for apps that use [`ai-sdk-catalog`](../catalog): the user a
 
 It is one part in two halves.
 The npm package holds the screen (a React component) and the state behind it.
-The Rust crate [`tauri-plugin-ai-sdk-catalog`](https://crates.io/crates/tauri-plugin-ai-sdk-catalog) is a Tauri plugin that reads and writes the app's config file and keeps keys in the system keychain.
+The Rust crate [`tauri-plugin-ai-sdk-catalog`](https://crates.io/crates/tauri-plugin-ai-sdk-catalog) is a Tauri plugin that reads and writes the app's config file, keeps keys in the system keychain, and shows the screen's documentation in the system's browser.
 An app tells the part what it uses models for, and nothing else.
 Which providers there are, and which model each use gets, is the user's to set, and is stored as an `ai-sdk-catalog` config.
 
@@ -36,7 +36,7 @@ export function AiSettings() {
 }
 ```
 
-The screen has two sections, and a switch on its last row.
+The screen has two sections, and a switch and a link on its last row.
 
 1. **Providers.**
    The user chooses a vendor (Google, OpenAI, Anthropic) and gets a form with every setting that vendor's SDK takes, each already filled in with the vendor's own value.
@@ -50,6 +50,10 @@ The screen has two sections, and a switch on its last row.
    Whoever was handed a config, for a gateway for instance, pastes it here, and whatever the form has no field for is written here.
    The form and the JSON are two views of one thing: what is typed into the form and not saved yet shows in the JSON, and what is changed in the JSON and not saved yet shows in the form.
    Saving a text that names a key nobody has entered yet brings the form back, which is where the key is asked for.
+4. **Examples.**
+   The link beside the switch leads to the page of the documentation that explains the config file, with configs to start from: [Configuration file](https://sincekmori.github.io/ai-sdk-utils/catalog/configuration/).
+   It is there with the form and with the JSON.
+   In a Tauri app the page opens in the system's browser.
 
 The screen keeps nothing but what is being typed.
 Everything it shows is read from the config file, and every change is written straight to it, so a hand edit and a click cannot disagree.
@@ -147,6 +151,10 @@ An app keeps both on the same minor version, as it does with the plugins of Taur
 The capability is for every window that reads the config: the one with the settings screen, and each one that calls a model.
 The plugin's commands do not run on the main thread, since a keychain may ask the user a question and wait for the answer.
 
+The screen's link to the documentation is followed by the plugin too, which hands the page to the system's browser.
+A Tauri window opens no new window for a link unless its app says so, so an ordinary link would do nothing there.
+The plugin opens the pages of this repository's documentation and refuses every other address: its permission cannot be used to send the user anywhere else.
+
 ### Where requests leave from
 
 With `tauriHost()`, a request to a provider leaves from the webview, as it does from a page, so the endpoint has to allow a page to call it (CORS).
@@ -197,6 +205,8 @@ The file names are `CONFIG_FILE` and `KEYS_FILE`, for an app that shows its user
 Every word of the screen comes from `labels`.
 The package ships 19 languages (`ar`, `de`, `en`, `es`, `fa`, `fr`, `he`, `id`, `it`, `ja`, `ko`, `pl`, `ptBR`, `ru`, `th`, `tr`, `vi`, `zhHans`, `zhHant`), and `labelsFor("pt-BR")` picks the one for a language tag, or English when there is none.
 An app with another language passes its own object of the same shape.
+Where the screen's link leads comes from `labels` as well, since the screen does not know its language: `configGuideUrl` is the documentation's page in that language, and without it the link leads to the English page.
+The documentation is written in English and in Japanese, so `ja` alone has one.
 The names of its roles are the app's, given with them.
 The screen follows the page's text direction, so a right-to-left language needs only `dir="rtl"` on a parent element.
 What is code in any language (the JSON, a key, an address, a header) stays left to right there.
@@ -205,11 +215,24 @@ What is code in any language (the JSON, a key, an address, a header) stays left 
 An app can also say a value itself, by setting a name on an element around the screen: `--acs-bg`, `--acs-fg`, `--acs-soft`, `--acs-quiet`, `--acs-line`, `--acs-field`, `--acs-main`, `--acs-on-main`, `--acs-ring`, `--acs-bad` and `--acs-radius`.
 The headings of the two sections take `--acs-title-size` and `--acs-title-weight`, so that they can match the app's own headings.
 Each level of the screen is told apart by a means of its own: a section by its heading, a provider and the roles by a muted surface with no line, a field by a box with a line.
+Every size is written in `rem`, so the screen is as large as the page's text makes it: it follows the page's root font size, as it follows a zoom of the whole page.
 
 ## Outside Tauri
 
-The screen talks to the outside through a `Host`: four functions for the config file and the keys, and a `fetch`.
+The screen talks to the outside through a `Host`: four functions for the config file and the keys, a `fetch`, and `open`, which shows a page in the user's browser.
 `tauriHost()` is one; `memoryHost(seed)` keeps everything in memory, for a web page, a preview or a test; an app on another runtime writes its own.
+
+A host without `open` leaves the screen's link an ordinary one (`target="_blank"`), which a browser opens in a new tab.
+A host is a plain object, so an app that opens pages its own way says so over the host it has.
+A Tauri app whose `labels` lead to a page of its own does, since the plugin opens the documentation only:
+
+```ts
+import { openUrl } from "@tauri-apps/plugin-opener";
+
+const host = { ...tauriHost(), open: openUrl };
+```
+
+When a host cannot open the page, what it says is shown under the link.
 
 Everything the screen shows and does is held by a store that knows nothing of React; `useCatalogSettings` makes one and draws it.
 A window with no settings screen makes its own, and writes the config the way the screen does, for a first-run page that takes one key, for instance:

@@ -24,8 +24,8 @@ interface TauriHostOptions {
 }
 
 /**
- * The host of a Tauri app: the config file and the keys through the
- * `ai-sdk-catalog` plugin (the crate `tauri-plugin-ai-sdk-catalog`).
+ * The host of a Tauri app: the config file, the keys and the user's browser
+ * through the `ai-sdk-catalog` plugin (the crate `tauri-plugin-ai-sdk-catalog`).
  *
  * The app registers the plugin and allows `"ai-sdk-catalog:default"` in a
  * capability file, for every window that reads the config: the one with the
@@ -46,6 +46,8 @@ const tauriHost = ({ fetch }: TauriHostOptions = {}): Host => ({
 	// A value left out reaches the command as no value: that is "remove it".
 	setKey: (name, value) => call("set_key", { name, value }),
 	fetch,
+	// The plugin opens the pages of the documentation, and refuses every other address.
+	open: (url) => call("open_docs", { url }),
 });
 
 export { pluginName, tauriHost, type TauriHostOptions };

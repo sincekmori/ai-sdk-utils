@@ -1,7 +1,7 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
-import { actionsOf, type Outcome } from "./actions.ts";
+import { actionsOf, type Outcome, refusalOf } from "./actions.ts";
 import { offeredBy } from "./models.ts";
 import { type Asked, askingOf } from "./outside.ts";
 import { type Pending, repended, textOf, typedKeys, unanswered } from "./pending.ts";
@@ -138,6 +138,14 @@ function createSettings(app: AppSpec): Store {
 		await reload();
 	};
 
+	/** Shows a page the way the host says now. A host that says no way gives nothing at once. */
+	const open = (url: string): Outcome | undefined =>
+		live.host.open === undefined
+			? undefined
+			: refusalOf(async () => {
+					await live.host.open?.(url);
+				});
+
 	const showJson = (on: boolean): void => {
 		if (on || held.typed === undefined) {
 			set({ shown: on, typed: undefined, refused: undefined });
@@ -206,6 +214,7 @@ function createSettings(app: AppSpec): Store {
 			},
 			saveJson,
 			reload,
+			open,
 		};
 	};
 	const get = (): Settings => {
