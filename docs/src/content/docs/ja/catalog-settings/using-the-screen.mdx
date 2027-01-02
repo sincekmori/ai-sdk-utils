@@ -1,0 +1,134 @@
+---
+title: 設定画面の使い方
+description: ai-sdk-catalog-settings を使うアプリの設定画面で、プロバイダーを追加し、モデルを選び、うまく動かないときに直す方法。
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+この画面があるアプリでは、使う AI を自分で選べます。
+することは 2 つです。
+プロバイダーを追加し、モデルを選びます。
+
+このページの画面は説明用の図なので、押しても動きません。
+色は、お使いのアプリでは違うことがあります。
+
+## プロバイダーを追加する {#add-a-provider}
+
+プロバイダーとは、AI の提供元のことです。
+Google、OpenAI、Anthropic のようなサービスのほか、自分のサーバーも使えます。
+サービスを使うには、API キーが必要です。
+サービスが発行する、長いパスワードのようなものです。
+
+| サービス  | キーを取る場所                                                   |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Google のキーは無料で取れます。
+[Gemini なら無料で AI を使えます](../free-ai/)をご覧ください。
+ChatGPT や Claude の月額契約には、API キーは含まれません。
+
+<SettingsScreen moment="empty">はじめて開いたときの画面。</SettingsScreen>
+
+<Steps>
+
+1. 「<Label of="chooseProvider" />」を押し、使うサービスを選びます。
+   すでにプロバイダーがあるときは、先に「<Label of="providers" />」の横の + ボタンを押します。
+
+2. 「<Label of="apiKey" />」にキーを貼り付けます。
+   ほかの欄には最初から値が入っているので、そのままでかまいません。
+
+3. 「<Label of="save" />」を押します。
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Google を選び、キーを貼り付けたところ。</SettingsScreen>
+
+キーは、お使いのコンピューターのキーチェーンに保存されます。
+画面にキーが再び表示されることはありません。
+
+## モデルを選ぶ {#choose-a-model}
+
+プロバイダーを追加すると、「<Label of="roles" />」が現れます。
+アプリが AI を使う用途ごとに、1 行ずつあります。
+
+<SettingsScreen moment="no-model" role="長文の分析">
+  プロバイダーを保存したところ。次はモデルです。
+</SettingsScreen>
+
+「<Label of="defaultRole" />」のモデルを選びます。
+これだけは必ず決めてください。
+「<Label of="unset" />」となっている行は、そのままでかまいません。
+その用途にも、「<Label of="defaultRole" />」のモデルが使われます。
+
+選んだ内容はすぐに保存され、アプリがそのモデルを 1 回だけ呼び出して、答えが返るかを確かめます。
+赤い文字が出なければ、これで完了です。
+
+<SettingsScreen moment="ready" role="長文の分析">
+  使える状態。長文の分析にも、同じモデルが使われます。
+</SettingsScreen>
+
+## モデルが答えないとき {#when-the-model-does-not-answer}
+
+モデルの下に、理由が赤い文字で出ます。
+サービスから返ってきた文のままです。
+
+<SettingsScreen moment="wrong-key">Google がキーを受け付けなかったところ。</SettingsScreen>
+
+- **キーが違う**（この図の場合）。
+  プロバイダーの名前を押し、キーを貼り付け直して、「<Label of="save" />」を押します。
+- **上限に達した**（429 という数字がよく出ます）。
+  しばらく待つか、別のモデルを選びます。
+- **サーバーにつながらない**。
+  ネットワークの接続を確かめます。
+  自分のサーバーなら、アドレスと、動いているかどうかも確かめます。
+
+## プロバイダーを変更、削除する {#change-or-remove-a-provider}
+
+プロバイダーの名前を押すと開きます。
+
+<SettingsScreen moment="open-provider">プロバイダーを開いたところ。</SettingsScreen>
+
+- キーを変えるには、新しいキーを貼り付けて「<Label of="save" />」を押します。
+  欄の点は、保存済みのキーがあることを表します。
+  何も入力しなければ、キーはそのままです。
+- プロバイダーを削除するには、「<Label of="remove" />」を押します。
+  そのキーと、そのモデルを選んでいた設定も一緒に消えます。
+  消す前に、1 回だけ確認が出ます。
+
+## 自分のサーバーを使う {#use-a-server-of-your-own}
+
+OpenAI の API を話すサーバーも、プロバイダーにできます。
+たとえば、自分のコンピューターで動かす [Ollama](https://ollama.com) です。
+
+<Steps>
+
+1. 「<Label of="chooseProvider" />」を押し、OpenAI を選びます。
+
+2. 「<Label of="name" />」に、`ollama` のような、自分でわかる名前を書きます。
+
+3. **Base URL** に、サーバーのアドレスを書きます。
+   Ollama なら `http://localhost:11434/v1` です。
+
+4. サーバーがキーを求めないなら「<Label of="apiKey" />」は空のままにして、「<Label of="save" />」を押します。
+
+</Steps>
+
+<SettingsScreen moment="own-server">Google に加えて、Ollama を追加しているところ。</SettingsScreen>
+
+これで、そのサーバーにあるモデルを選べるようになります。
+
+## JSON で編集する（上級者向け） {#edit-the-config-as-json}
+
+「<Label of="editAsJson" />」は、モデルのパラメータを調整したいときや、独自仕様の API ゲートウェイを使うときのための、上級者向けのモードです。
+
+<SettingsScreen moment="json">同じ設定を JSON で表示したところ。</SettingsScreen>
+
+書いた内容は、「<Label of="save" />」を押すと保存されます。
+まだ入力していないキーが設定に必要なら、元の画面に戻り、キーの入力欄が出ます。
+
+「<Label of="configGuide" />」を押すと、[設定ファイル](../../catalog/configuration/)の説明が開きます。
+そのまま使い始められる例があります。

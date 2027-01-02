@@ -1,0 +1,124 @@
+---
+title: Getting started
+description: What ai-sdk-catalog-settings is, and how to put its settings screen into an app.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` is a ready-made settings screen for apps that use [`ai-sdk-catalog`](../../catalog/getting-started/).
+The people who use your app add the AI providers they have, and choose a model for each thing the app does.
+Your app needs no form and no key handling of its own, and its code names no vendor.
+
+<SettingsScreen moment="ready" role="Long analysis">
+  The settings screen of an app: one provider, and the model for each thing the app does.
+</SettingsScreen>
+
+It is one part in two halves, released together under the same version.
+
+- The npm package `ai-sdk-catalog-settings` has the screen, a React component, and the state behind it.
+- The Rust crate `tauri-plugin-ai-sdk-catalog` is a Tauri plugin that reads and writes the app's config file and keeps keys in the system keychain.
+
+What the user sets is stored as an ordinary [`ai-sdk-catalog` config](../../catalog/configuration/).
+A key is never written into it: the config only names the key.
+
+## Install
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Then add the plugin to the Rust side of the app.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Set up the Tauri side
+
+Register the plugin, and allow its commands in every window that reads the config.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Show the screen
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Long analysis", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("en")} />;
+}
+```
+
+- `roles` says what the app uses models for, besides the role `default` that every app has.
+  A role with `required: false` can be left without a model: the default role's model then serves it.
+- `labels` has the screen's words.
+  `labelsFor` takes a language tag and knows the 19 languages of this site.
+- The screen takes its colours from a shadcn/ui theme when the app has one, light or dark.
+
+## Call a model
+
+The app's code asks the catalog for a model by role.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` says whether every role the app needs has a model and its key.
+
+## Outside Tauri
+
+The screen reaches the config file, the keys and the network through a `Host`.
+`tauriHost()` is one, and `memoryHost()` keeps everything in memory, for a web page or a test.
+An app on another runtime writes its own.
+
+## Next steps
+
+- [Using the settings screen](../using-the-screen/) explains the screen to the people who use your app.
+- [Use AI for free with Gemini](../free-ai/) shows them how to get a key that costs nothing.
+- The [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) has the rest: where things are stored, how requests are sent, how to change the screen's looks, and how to work the settings from code.

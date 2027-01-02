@@ -1,0 +1,123 @@
+---
+title: 使用设置界面
+description: 在使用 ai-sdk-catalog-settings 的应用中，如何通过设置界面添加提供商、选择模型，以及在无法正常使用时解决问题。
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+如果应用有这个界面，您就可以自己选择它使用的 AI。
+只需做两件事：添加提供商，然后选择模型。
+
+本页中的界面只是示意图，点击不会有任何反应。
+在您的应用中，颜色可能会有所不同。
+
+## 添加提供商 {#add-a-provider}
+
+提供商就是 AI 的来源：可以是 Google、OpenAI、Anthropic 这样的服务，也可以是您自己的服务器。
+要使用某项服务，您需要一个 API 密钥，它就像一个由该服务发给您的长密码。
+
+| 服务      | 在哪里获取密钥                                                   |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Google 的密钥可以免费获取：请参阅[通过 Gemini 免费使用 AI](../free-ai/)。
+订阅 ChatGPT 或 Claude 并不包含 API 密钥。
+
+<SettingsScreen moment="empty">第一次打开时的界面。</SettingsScreen>
+
+<Steps>
+
+1. 点击“<Label of="chooseProvider" />”，选择要使用的服务。
+   如果已经有提供商，请先点击“<Label of="providers" />”旁边的 + 按钮。
+
+2. 将密钥粘贴到“<Label of="apiKey" />”中。
+   其他栏目已经自动填好，保持原样即可。
+
+3. 点击“<Label of="save" />”。
+
+</Steps>
+
+<SettingsScreen moment="new-provider">已选择 Google，并粘贴了密钥。</SettingsScreen>
+
+密钥保存在您电脑的钥匙串中。
+界面不会再次显示它。
+
+## 选择模型 {#choose-a-model}
+
+有了提供商之后，就会出现“<Label of="roles" />”，应用中每项用到 AI 的功能各占一行。
+
+<SettingsScreen moment="no-model" role="长文分析">
+  提供商已保存，接下来选择模型。
+</SettingsScreen>
+
+在“<Label of="defaultRole" />”中选择一个模型。
+这一项必须选择，否则应用无法工作。
+显示“<Label of="unset" />”的行可以保持不变：这项功能也会使用“<Label of="defaultRole" />”的模型。
+
+您的选择会立即保存，应用还会调用一次该模型，看看它是否有回应。
+如果没有出现红色文字，就大功告成了。
+
+<SettingsScreen moment="ready" role="长文分析">
+  应用已经可以使用。长文分析与其他功能使用同一个模型。
+</SettingsScreen>
+
+## 模型没有回应时 {#when-the-model-does-not-answer}
+
+模型下方会以红色文字显示原因，内容是该服务返回的原文。
+
+<SettingsScreen moment="wrong-key">Google 没有接受这个密钥。</SettingsScreen>
+
+- **密钥不正确**，上图就是这种情况。
+  点击提供商的名称，重新粘贴密钥，然后点击“<Label of="save" />”。
+- **已达到用量上限**，通常会出现数字 429。
+  请稍等一段时间，或选择其他模型。
+- **无法连接到服务器。**
+  请检查网络连接；如果是您自己的服务器，还要检查地址是否正确、服务器是否正在运行。
+
+## 更改或删除提供商 {#change-or-remove-a-provider}
+
+点击提供商的名称即可将其打开。
+
+<SettingsScreen moment="open-provider">打开后的提供商。</SettingsScreen>
+
+- 要更换密钥，请粘贴新的密钥，然后点击“<Label of="save" />”。
+  输入框中的圆点表示已经保存了密钥，如果不输入任何内容，原来的密钥会保留。
+- 要删除提供商，请点击“<Label of="remove" />”。
+  它的密钥会一并删除，对它的模型所做的选择也会清除。
+  删除之前，应用会向您确认一次。
+
+## 使用您自己的服务器 {#use-a-server-of-your-own}
+
+使用 OpenAI API 通信的服务器也可以作为提供商，例如在您自己的电脑上运行的 [Ollama](https://ollama.com)。
+
+<Steps>
+
+1. 点击“<Label of="chooseProvider" />”，选择 OpenAI。
+
+2. 在“<Label of="name" />”中填写一个便于您辨认的名称，例如 `ollama`。
+
+3. 在 **Base URL** 中填写服务器的地址。
+   Ollama 的地址是 `http://localhost:11434/v1`。
+
+4. 如果服务器不需要密钥，请将“<Label of="apiKey" />”留空，然后点击“<Label of="save" />”。
+
+</Steps>
+
+<SettingsScreen moment="own-server">在 Google 之外，正在添加 Ollama。</SettingsScreen>
+
+之后就可以选择该服务器上的模型了。
+
+## 高级用法：以 JSON 编辑配置 {#edit-the-config-as-json}
+
+“<Label of="editAsJson" />”是面向高级用户的模式，适合在需要调整模型参数或使用自有规范的 API 网关时使用。
+
+<SettingsScreen moment="json">同样的设置，以 JSON 显示。</SettingsScreen>
+
+点击“<Label of="save" />”即可保存所写的内容。
+如果配置需要一个您尚未输入的密钥，就会回到原来的界面，请您输入该密钥。
+
+点击“<Label of="configGuide" />”会打开介绍[配置文件](../../catalog/configuration/)的页面，其中有可以直接拿来用的配置。

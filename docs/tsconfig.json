@@ -1,5 +1,15 @@
 {
   "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    // The packages of this repository are read from their source, so the site needs no build of them first.
+    // Astro resolves imports with these paths too.
+    "paths": {
+      "ai-sdk-catalog-settings": ["../packages/catalog-settings/src/index.ts"],
+      "ai-sdk-catalog": ["../packages/catalog/src/index.ts"],
+      "ai-sdk-ping": ["../packages/ping/src/index.ts"]
+    }
+  },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]
 }

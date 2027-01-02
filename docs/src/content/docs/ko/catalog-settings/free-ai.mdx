@@ -1,0 +1,81 @@
+---
+title: Gemini로 AI를 무료로 사용하기
+description: Google의 Gemini에는 무료 등급이 있습니다. Google 계정으로 키를 받아 앱에 붙여 넣으면 바로 AI를 쓸 수 있습니다.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+아직 API 키가 없나요?
+Google의 AI인 Gemini로 시작해 보세요.
+무료 등급이 있어서 Google 계정만 있으면 되고, 결제 정보를 입력할 필요도 없습니다.
+키를 받아 앱에 붙여 넣기만 하면 바로 AI를 쓸 수 있습니다.
+
+## 키 받기 {#get-a-key}
+
+:::note
+이 단계와 그림은 <CaptureDate /> 당시의 Google AI Studio를 보여 줍니다.
+화면 내용과 순서, 무료 등급의 조건은 앞으로 바뀔 수 있습니다.
+:::
+
+<Steps>
+
+1. [Google AI Studio의 API 키 페이지](https://aistudio.google.com/api-keys)를 열고 Google 계정으로 로그인합니다.
+
+2. 처음 열면 환영 창이 나타납니다.
+
+   !["AI Studio에 오신 것을 환영합니다" 창. "계약" 아래의 첫 번째 체크박스가 선택되어 있고, 오른쪽 아래에 "계속" 버튼이 있습니다.](../../../../assets/aistudio/ko/welcome.png)
+
+   동의하면 "계약" 아래의 첫 번째 체크박스를 선택하고 "계속"을 누릅니다.
+   두 번째 체크박스는 Google의 이메일을 받을지 묻는 것이므로 비워 두어도 됩니다.
+
+3. 잠시 기다리면 나만의 키가 자동으로 만들어져 목록에 나타납니다.
+
+   !["API 키" 페이지. 목록에 Default Gemini API Key라는 행이 있고, 그 오른쪽에 복사 버튼이 있습니다. 오른쪽 위에는 "API 키 만들기" 버튼이 있습니다.](../../../../assets/aistudio/ko/api-keys.png)
+
+   "결제 등급"이 "무료 등급"인지 확인하고 오른쪽에 있는 복사 버튼을 누릅니다.
+   이제 키가 복사되었습니다.
+   목록이 비어 있으면 오른쪽 위의 "API 키 만들기"로 키를 만드세요.
+
+</Steps>
+
+키는 비밀번호처럼 다루고 아무에게도 보여 주지 마세요.
+
+## 앱에 붙여 넣기 {#paste-it-into-the-app}
+
+<Steps>
+
+1. 앱의 설정을 열고 <Label of="chooseProvider" />을 누른 다음 Google을 고릅니다.
+
+2. <Label of="apiKey" />에 키를 붙여 넣고 <Label of="save" />을 누릅니다.
+
+   <SettingsScreen moment="new-provider">Google을 고르고 키를 붙여 넣은 모습입니다.</SettingsScreen>
+
+3. <Label of="defaultRole" />에서 `gemini-flash-latest`를 선택합니다.
+   속도가 빠른 Flash 모델 중에서 언제나 가장 최신 모델을 가리키는 이름입니다.
+
+   <SettingsScreen moment="ready">이것으로 끝입니다. 이제 앱에서 AI를 쓸 수 있습니다.</SettingsScreen>
+
+</Steps>
+
+빨간색 글자가 나타나면 [모델이 응답하지 않을 때](../using-the-screen/#when-the-model-does-not-answer)를 참고하세요.
+
+## 알아 두면 좋은 점 {#good-to-know}
+
+- **모든 모델이 무료인 것은 아닙니다.**
+  Flash 모델은 무료이지만, Pro처럼 더 큰 모델은 무료가 아닙니다.
+  어떤 모델이 무료인지는 [Google의 가격표](https://aistudio.google.com/docs/pricing)에서 확인할 수 있습니다.
+- **사용량에 한도가 있습니다.**
+  한도에 도달하면 앱에 숫자 429가 들어간 오류가 나타납니다.
+  그럴 때는 잠시 기다리세요.
+  하루 사용량은 태평양 시간 자정에 초기화됩니다.
+  AI Studio에서 [나의 한도](https://aistudio.google.com/rate-limit)를 볼 수 있습니다.
+- **비밀로 해야 할 내용은 보내지 마세요.**
+  무료 등급에서는 보낸 내용과 받은 답변을 Google이 제품 개선에 사용할 수 있으며, 사람이 읽을 수도 있습니다.
+  이름, 계약서, 비밀번호 같은 내용은 넣지 말거나, 유료 키를 사용하세요.
+  유럽 경제 지역, 스위스, 영국에는 다른 규칙이 적용됩니다.
+  자세한 내용은 [Google의 약관](https://aistudio.google.com/docs/terms)을 참고하세요.
+- **누구나 쓸 수 있는 것은 아닙니다.**
+  만 18세 이상이어야 하고, [Gemini API를 사용할 수 있는 국가](https://aistudio.google.com/docs/available-regions)에 있어야 합니다.

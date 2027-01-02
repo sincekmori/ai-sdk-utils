@@ -1,0 +1,124 @@
+---
+title: Erste Schritte
+description: Was ai-sdk-catalog-settings ist und wie du seine Einstellungsseite in eine App einbaust.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` ist eine fertige Einstellungsseite für Apps, die [`ai-sdk-catalog`](../../catalog/getting-started/) verwenden.
+Die Benutzer deiner App fügen die KI-Anbieter hinzu, die sie haben, und wählen ein Modell für jede Aufgabe, die die App erledigt.
+Deine App braucht dafür weder ein eigenes Formular noch eine eigene Schlüsselverwaltung, und in ihrem Code kommt kein Vendor vor.
+
+<SettingsScreen moment="ready" role="Analyse langer Texte">
+  Die Einstellungsseite einer App: ein Anbieter und das Modell für jede Aufgabe der App.
+</SettingsScreen>
+
+Sie besteht aus zwei Hälften, die immer zusammen und unter derselben Version veröffentlicht werden.
+
+- Das npm-Paket `ai-sdk-catalog-settings` enthält die Seite, eine React-Komponente, und den Zustand dahinter.
+- Das Rust-Crate `tauri-plugin-ai-sdk-catalog` ist ein Tauri-Plugin, das die Konfigurationsdatei der App liest und schreibt und die Schlüssel im Schlüsselbund des Systems aufbewahrt.
+
+Was der Benutzer einstellt, wird als gewöhnliche [Konfiguration von `ai-sdk-catalog`](../../catalog/configuration/) gespeichert.
+Ein Schlüssel wird nie hineingeschrieben: Die Konfiguration enthält nur seinen Namen.
+
+## Installieren {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Füge dann das Plugin im Rust-Teil der App hinzu.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Den Tauri-Teil einrichten {#set-up-the-tauri-side}
+
+Registriere das Plugin und erlaube seine Befehle in jedem Fenster, das die Konfiguration liest.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Die Seite anzeigen {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Analyse langer Texte", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("de")} />;
+}
+```
+
+- `roles` gibt an, wofür die App Modelle verwendet, zusätzlich zur Rolle `default`, die jede App hat.
+  Eine Rolle mit `required: false` kann ohne Modell bleiben: Dann kommt das Modell der Standardrolle zum Einsatz.
+- `labels` enthält die Texte der Seite.
+  `labelsFor` nimmt ein Sprachkürzel entgegen und kennt die 19 Sprachen dieser Website.
+- Hat die App ein Theme von shadcn/ui, übernimmt die Seite dessen Farben, ob hell oder dunkel.
+
+## Ein Modell aufrufen {#call-a-model}
+
+Der Code der App fragt den Katalog über eine Rolle nach einem Modell.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` sagt, ob jede Rolle, die die App braucht, ein Modell und den passenden Schlüssel hat.
+
+## Ohne Tauri {#outside-tauri}
+
+Die Seite greift über einen `Host` auf die Konfigurationsdatei, die Schlüssel und das Netzwerk zu.
+`tauriHost()` ist einer davon, und `memoryHost()` behält alles im Arbeitsspeicher, für eine Webseite oder einen Test.
+Für eine App in einer anderen Laufzeitumgebung schreibst du einen eigenen.
+
+## Nächste Schritte {#next-steps}
+
+- [Die Einstellungsseite verwenden](../using-the-screen/) erklärt die Seite den Benutzern deiner App.
+- [Mit Gemini kostenlos KI nutzen](../free-ai/) zeigt ihnen, wie sie einen Schlüssel bekommen, der nichts kostet.
+- Alles Weitere steht in der [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme): was wo gespeichert wird, wie Anfragen gesendet werden, wie du das Aussehen der Seite änderst und wie du die Einstellungen aus dem Code heraus steuerst.

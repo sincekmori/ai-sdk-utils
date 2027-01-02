@@ -1,0 +1,123 @@
+---
+title: Jak korzystać z ekranu ustawień
+description: Jak dodać dostawcę, wybrać model i naprawić to, co nie działa, na ekranie ustawień aplikacji, która używa ai-sdk-catalog-settings.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+W aplikacji z takim ekranem możesz wybrać, jakiej AI ma używać.
+Trzeba zrobić dwie rzeczy: dodać dostawcę, a potem wybrać model.
+
+Ekrany na tej stronie to tylko ilustracje, więc nie da się w nich niczego nacisnąć.
+W Twojej aplikacji mogą mieć inne kolory.
+
+## Dodaj dostawcę {#add-a-provider}
+
+Dostawca to miejsce, z którego pochodzi AI: usługa, taka jak Google, OpenAI czy Anthropic, albo Twój własny serwer.
+Aby korzystać z usługi, potrzebujesz klucza API, czyli długiego hasła, które dostajesz od tej usługi.
+
+| Usługa    | Skąd wziąć klucz                                                 |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Klucz Google można mieć za darmo: zobacz stronę [Korzystaj z AI za darmo dzięki Gemini](../free-ai/).
+Subskrypcja ChatGPT lub Claude nie obejmuje klucza API.
+
+<SettingsScreen moment="empty">Ekran otwarty po raz pierwszy.</SettingsScreen>
+
+<Steps>
+
+1. Naciśnij <Label of="chooseProvider" /> i wybierz usługę.
+   Jeśli masz już jakiegoś dostawcę, najpierw naciśnij przycisk + obok napisu <Label of="providers" />.
+
+2. Wklej swój klucz w polu <Label of="apiKey" />.
+   Pozostałe pola są już wypełnione i mogą zostać bez zmian.
+
+3. Naciśnij <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Wybrano Google i wklejono klucz.</SettingsScreen>
+
+Klucz jest przechowywany w pęku kluczy Twojego komputera.
+Ekran już go więcej nie pokaże.
+
+## Wybierz model {#choose-a-model}
+
+Gdy masz już dostawcę, pojawia się część <Label of="roles" />, a w niej po jednym wierszu na każdą rzecz, do której aplikacja używa AI.
+
+<SettingsScreen moment="no-model" role="Analiza długich tekstów">
+  Dostawca jest zapisany. Teraz czas na model.
+</SettingsScreen>
+
+Wybierz model w wierszu <Label of="defaultRole" />.
+Aplikacja nie może się bez niego obejść.
+Wiersz z napisem <Label of="unset" /> może taki pozostać: tym też zajmie się wtedy model z wiersza <Label of="defaultRole" />.
+
+Wybór jest od razu zapisywany, a aplikacja wywołuje model jeden raz, aby sprawdzić, czy odpowiada.
+Jeśli nic nie pojawi się na czerwono, wszystko jest gotowe.
+
+<SettingsScreen moment="ready" role="Analiza długich tekstów">
+  Aplikacja jest gotowa. Analiza długich tekstów używa tego samego modelu co cała reszta.
+</SettingsScreen>
+
+## Gdy model nie odpowiada {#when-the-model-does-not-answer}
+
+Przyczyna pojawia się na czerwono pod modelem, słowami samej usługi.
+
+<SettingsScreen moment="wrong-key">Google odrzuca klucz.</SettingsScreen>
+
+- **Klucz jest nieprawidłowy**, jak tutaj.
+  Naciśnij nazwę dostawcy, wklej klucz jeszcze raz i naciśnij <Label of="save" />.
+- **Limit jest wyczerpany**, na co często wskazuje liczba 429.
+  Poczekaj chwilę albo wybierz inny model.
+- **Nie można połączyć się z serwerem.**
+  Sprawdź swoje połączenie, a jeśli to Twój własny serwer, także jego adres i to, czy działa.
+
+## Zmień lub usuń dostawcę {#change-or-remove-a-provider}
+
+Naciśnij nazwę dostawcy, aby go otworzyć.
+
+<SettingsScreen moment="open-provider">Dostawca po otwarciu.</SettingsScreen>
+
+- Aby zmienić klucz, wklej nowy i naciśnij <Label of="save" />.
+  Kropki w polu oznaczają, że klucz już tam jest; jeśli nic nie wpiszesz, zostanie bez zmian.
+- Aby usunąć dostawcę, naciśnij <Label of="remove" />.
+  Razem z nim zniknie jego klucz, a jego modele przestaną być wybrane.
+  Aplikacja najpierw jeden raz poprosi o potwierdzenie.
+
+## Użyj własnego serwera {#use-a-server-of-your-own}
+
+Dostawcą może być także serwer zgodny z API OpenAI, na przykład [Ollama](https://ollama.com) na Twoim komputerze.
+
+<Steps>
+
+1. Naciśnij <Label of="chooseProvider" /> i wybierz OpenAI.
+
+2. W polu <Label of="name" /> wpisz nazwę, po której rozpoznasz serwer, na przykład `ollama`.
+
+3. W polu **Base URL** wpisz adres serwera.
+   Dla Ollamy to `http://localhost:11434/v1`.
+
+4. Jeśli serwer nie wymaga klucza, zostaw pole <Label of="apiKey" /> puste i naciśnij <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Oprócz Google dodawana jest Ollama.</SettingsScreen>
+
+Potem możesz wybierać modele, które są na tym serwerze.
+
+## Dla zaawansowanych: edytuj konfigurację jako JSON {#edit-the-config-as-json}
+
+<Label of="editAsJson" /> to tryb dla zaawansowanych: przydaje się, gdy chcesz dostroić parametry modelu albo łączyć się przez gateway API o własnym formacie.
+
+<SettingsScreen moment="json">Te same ustawienia jako JSON.</SettingsScreen>
+
+Naciśnij <Label of="save" />, aby zachować wpisany tekst.
+Jeśli konfiguracja wymaga klucza, którego jeszcze nie podano, formularz wróci i o niego poprosi.
+
+Link <Label of="configGuide" /> otwiera stronę o [pliku konfiguracyjnym](../../catalog/configuration/) z gotowymi konfiguracjami na początek.

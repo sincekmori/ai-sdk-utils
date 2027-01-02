@@ -1,0 +1,78 @@
+---
+title: با Gemini رایگان از هوش مصنوعی استفاده کنید
+description: Gemini، هوش مصنوعی Google، طرح رایگان دارد. با حساب Google خود یک کلید بگیرید، آن را در برنامه بچسبانید و هوش مصنوعی برنامه به کار می‌افتد.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+هنوز کلید API ندارید؟ با Gemini، هوش مصنوعی Google، شروع کنید.
+این سرویس طرح رایگان دارد: فقط یک حساب Google لازم است و هیچ اطلاعات پرداختی وارد نمی‌کنید.
+یک کلید بگیرید، آن را در برنامه بچسبانید و هوش مصنوعی در اختیار شماست.
+
+## گرفتن کلید {#get-a-key}
+
+:::note
+این مراحل و تصویرها Google AI Studio را در تاریخ <CaptureDate /> نشان می‌دهند.
+ممکن است Google صفحه‌ها، مراحل و شرایط طرح رایگان را تغییر دهد.
+:::
+
+<Steps>
+
+1. [صفحهٔ کلیدهای API در Google AI Studio](https://aistudio.google.com/api-keys) را باز کنید و با حساب Google خود وارد شوید.
+
+2. بار اول، پنجرهٔ خوشامدگویی AI Studio باز می‌شود.
+
+   ![پنجرهٔ «Welcome to AI Studio». اولین مربع زیر «Agreements» تیک خورده و دکمهٔ «Continue» پایین سمت راست است.](../../../../assets/aistudio/en/welcome.png)
+
+   اگر موافقید، در اولین مربع زیر «Agreements» تیک بگذارید و روی «Continue» بزنید.
+   مربع دوم برای دریافت ایمیل از Google است و می‌توانید آن را خالی بگذارید.
+
+3. کمی صبر کنید تا کلیدی که برای شما ساخته شده در فهرست ظاهر شود.
+
+   ![صفحهٔ «API Keys». در فهرست ردیفی به نام Default Gemini API Key هست که دکمهٔ کپی در سمت راست آن قرار دارد. دکمهٔ «Create API key» بالا سمت راست است.](../../../../assets/aistudio/en/api-keys.png)
+
+   مطمئن شوید که زیر «Billing Tier» عبارت «Free tier» نوشته شده است، بعد دکمهٔ کپی را در سمت راست بزنید.
+   حالا کلید شما کپی شده است.
+   اگر فهرست خالی است، با دکمهٔ «Create API key» در بالا سمت راست یک کلید بسازید.
+
+</Steps>
+
+با این کلید مثل رمز عبور رفتار کنید و آن را به کسی نشان ندهید.
+
+## چسباندن کلید در برنامه {#paste-it-into-the-app}
+
+<Steps>
+
+1. تنظیمات برنامه را باز کنید، روی <Label of="chooseProvider" /> بزنید و Google را انتخاب کنید.
+
+2. کلید را در کادر <Label of="apiKey" /> بچسبانید و روی <Label of="save" /> بزنید.
+
+   <SettingsScreen moment="new-provider">Google انتخاب شده و کلید چسبانده شده است.</SettingsScreen>
+
+3. در ردیف <Label of="defaultRole" />، مدل `gemini-flash-latest` را انتخاب کنید.
+   این نام همیشه به جدیدترین مدل از مدل‌های سریع Flash اشاره می‌کند.
+
+   <SettingsScreen moment="ready">همین! حالا هوش مصنوعی برنامه کار می‌کند.</SettingsScreen>
+
+</Steps>
+
+اگر چیزی به رنگ قرمز ظاهر شد، [وقتی مدل جواب نمی‌دهد](../using-the-screen/#when-the-model-does-not-answer) را ببینید.
+
+## خوب است بدانید {#good-to-know}
+
+- **همهٔ مدل‌ها رایگان نیستند.**
+  مدل‌های Flash رایگان‌اند، اما مدل‌های بزرگ‌تر مثل Pro نه.
+  در [فهرست قیمت‌های Google](https://aistudio.google.com/docs/pricing) می‌بینید کدام رایگان است و کدام نه.
+- **میزان استفاده سقف دارد.**
+  وقتی به سقف برسید، برنامه خطایی با عدد 429 نشان می‌دهد.
+  کمی صبر کنید: شمارش روزانه هر روز نیمه‌شب به وقت اقیانوس آرام (غرب آمریکا) از نو شروع می‌شود.
+  در AI Studio می‌توانید [سقف خودتان](https://aistudio.google.com/rate-limit) را ببینید.
+- **چیز محرمانه‌ای نفرستید.**
+  در طرح رایگان، ممکن است Google آنچه را می‌فرستید و در جواب می‌گیرید برای بهتر کردن محصولاتش به کار ببرد و افرادی هم آن را بخوانند.
+  نام افراد، قراردادها و رمزهای عبور را نفرستید، یا از کلید پولی استفاده کنید.
+  در منطقهٔ اقتصادی اروپا، سوئیس و بریتانیا قواعد دیگری برقرار است: [شرایط Google](https://aistudio.google.com/docs/terms) را ببینید.
+- **همه نمی‌توانند از آن استفاده کنند.**
+  باید ۱۸ سال یا بیشتر داشته باشید و در [کشوری باشید که Gemini API در آن در دسترس است](https://aistudio.google.com/docs/available-regions).

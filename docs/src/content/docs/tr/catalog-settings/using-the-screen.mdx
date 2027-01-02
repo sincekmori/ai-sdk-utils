@@ -1,0 +1,123 @@
+---
+title: Ayarlar ekranını kullanma
+description: ai-sdk-catalog-settings kullanan bir uygulamanın ayarlar ekranında sağlayıcı ekleme, model seçme ve çalışmayan şeyleri düzeltme.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Bu ekranın bulunduğu bir uygulamada, kullanılacak yapay zekayı siz seçersiniz.
+Yapmanız gereken iki şey var: önce bir sağlayıcı eklemek, sonra bir model seçmek.
+
+Bu sayfadaki ekranlar yalnızca birer resimdir; üzerlerindeki hiçbir şeye basılamaz.
+Sizin uygulamanızda renkler farklı olabilir.
+
+## Bir sağlayıcı ekleyin {#add-a-provider}
+
+Sağlayıcı, yapay zekanın geldiği yerdir: Google, OpenAI veya Anthropic gibi bir hizmet ya da kendi sunucunuz.
+Bir hizmeti kullanmak için API anahtarı gerekir; bu, hizmetin size verdiği uzun bir paroladır.
+
+| Hizmet    | Anahtar nereden alınır?                                          |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Google’ın anahtarını ücretsiz alabilirsiniz: [Gemini ile yapay zekayı ücretsiz kullanın](../free-ai/) sayfasına bakın.
+ChatGPT veya Claude aboneliğine API anahtarı dahil değildir.
+
+<SettingsScreen moment="empty">Ekranın ilk açıldığındaki hali.</SettingsScreen>
+
+<Steps>
+
+1. <Label of="chooseProvider" /> alanına basın ve hizmeti seçin.
+   Zaten bir sağlayıcınız varsa önce <Label of="providers" /> başlığının yanındaki + düğmesine basın.
+
+2. Anahtarınızı <Label of="apiKey" /> alanına yapıştırın.
+   Diğer alanlar sizin için doldurulmuştur, olduğu gibi kalabilir.
+
+3. <Label of="save" /> düğmesine basın.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Google seçildi ve anahtarı yapıştırıldı.</SettingsScreen>
+
+Anahtar, bilgisayarınızın anahtar zincirinde saklanır.
+Ekran onu bir daha göstermez.
+
+## Bir model seçin {#choose-a-model}
+
+Bir sağlayıcı ekleyince <Label of="roles" /> bölümü görünür; uygulamanın yapay zekayı kullandığı her iş için burada bir satır vardır.
+
+<SettingsScreen moment="no-model" role="Uzun metin analizi">
+  Sağlayıcı kaydedildi. Sırada model var.
+</SettingsScreen>
+
+<Label of="defaultRole" /> satırında bir model seçin.
+Uygulama bu model olmadan çalışamaz.
+<Label of="unset" /> yazan bir satır öyle kalabilir: o işi de <Label of="defaultRole" /> satırındaki model yapar.
+
+Seçiminiz hemen kaydedilir ve uygulama, yanıt verip vermediğini görmek için modeli bir kez çağırır.
+Kırmızı bir yazı çıkmazsa işiniz bitmiştir.
+
+<SettingsScreen moment="ready" role="Uzun metin analizi">
+  Uygulama hazır. Uzun metin analizi de diğer her şeyle aynı modeli kullanıyor.
+</SettingsScreen>
+
+## Model yanıt vermediğinde {#when-the-model-does-not-answer}
+
+Nedeni, modelin altında kırmızı renkte, hizmetin kendi sözleriyle görünür.
+
+<SettingsScreen moment="wrong-key">Google anahtarı kabul etmedi.</SettingsScreen>
+
+- **Anahtar yanlış**, buradaki gibi.
+  Sağlayıcının adına basın, anahtarı yeniden yapıştırın ve <Label of="save" /> düğmesine basın.
+- **Sınıra ulaşıldı**, çoğu zaman 429 sayısı da görünür.
+  Biraz bekleyin ya da başka bir model seçin.
+- **Sunucuya ulaşılamıyor.**
+  Bağlantınızı kontrol edin; kendi sunucunuzu kullanıyorsanız adresine ve çalışıp çalışmadığına da bakın.
+
+## Bir sağlayıcıyı değiştirin veya silin {#change-or-remove-a-provider}
+
+Açmak için sağlayıcının adına basın.
+
+<SettingsScreen moment="open-provider">Sağlayıcı açıldı.</SettingsScreen>
+
+- Anahtarı değiştirmek için yenisini yapıştırın ve <Label of="save" /> düğmesine basın.
+  Alandaki noktalar, orada zaten bir anahtar olduğunu gösterir; hiçbir şey yazmazsanız o anahtar kalır.
+- Sağlayıcıyı silmek için <Label of="remove" /> düğmesine basın.
+  Anahtarı ve ona ait model seçimleri de silinir.
+  Uygulama bunu yapmadan önce size bir kez sorar.
+
+## Kendi sunucunuzu kullanın {#use-a-server-of-your-own}
+
+OpenAI’ın API’siyle uyumlu bir sunucu da sağlayıcı olabilir; örneğin kendi bilgisayarınızdaki [Ollama](https://ollama.com).
+
+<Steps>
+
+1. <Label of="chooseProvider" /> alanına basın ve OpenAI’ı seçin.
+
+2. <Label of="name" /> alanına, sunucuyu tanıyacağınız bir ad yazın; örneğin `ollama`.
+
+3. **Base URL** alanına sunucunun adresini yazın.
+   Ollama için bu adres `http://localhost:11434/v1` şeklindedir.
+
+4. Sunucu anahtar istemiyorsa <Label of="apiKey" /> alanını boş bırakın ve <Label of="save" /> düğmesine basın.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Google’ın yanına Ollama ekleniyor.</SettingsScreen>
+
+Bundan sonra sunucudaki modelleri seçebilirsiniz.
+
+## İleri düzey kullanıcılar için: yapılandırmayı JSON olarak düzenleyin {#edit-the-config-as-json}
+
+<Label of="editAsJson" />, ileri düzey kullanıcılar için bir moddur: bir modelin parametrelerini ayarlamak ya da kendine özgü biçimi olan bir API ağ geçidi kullanmak istediğinizde işe yarar.
+
+<SettingsScreen moment="json">Aynı ayarlar, JSON olarak.</SettingsScreen>
+
+Yazdıklarınızı kaydetmek için <Label of="save" /> düğmesine basın.
+Yapılandırma henüz girmediğiniz bir anahtar gerektiriyorsa form geri gelir ve o anahtarı ister.
+
+<Label of="configGuide" /> bağlantısı, başlangıç için hazır yapılandırmaların da bulunduğu [yapılandırma dosyası](../../catalog/configuration/) sayfasını açar.

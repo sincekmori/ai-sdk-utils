@@ -1,0 +1,124 @@
+---
+title: Başlarken
+description: ai-sdk-catalog-settings nedir ve ayarlar ekranı bir uygulamaya nasıl eklenir?
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings`, [`ai-sdk-catalog`](../../catalog/getting-started/) kullanan uygulamalar için hazır bir ayarlar ekranıdır.
+Uygulamanızı kullananlar, sahip oldukları yapay zeka sağlayıcılarını ekler ve uygulamanın yaptığı her iş için bir model seçer.
+Uygulamanızın kendi formunu veya anahtar yönetimini yazması gerekmez ve kodunda hiçbir vendor’ın adı geçmez.
+
+<SettingsScreen moment="ready" role="Uzun metin analizi">
+  Bir uygulamanın ayarlar ekranı: bir sağlayıcı ve uygulamanın yaptığı her iş için bir model.
+</SettingsScreen>
+
+Aynı sürümle birlikte yayımlanan iki parçadan oluşur.
+
+- `ai-sdk-catalog-settings` npm paketi, bir React bileşeni olan ekranı ve onun arkasındaki durumu (state) içerir.
+- `tauri-plugin-ai-sdk-catalog` Rust crate’i, uygulamanın yapılandırma dosyasını okuyup yazan ve anahtarları sistemin anahtar zincirinde saklayan bir Tauri eklentisidir.
+
+Kullanıcının ayarladıkları, sıradan bir [`ai-sdk-catalog` yapılandırması](../../catalog/configuration/) olarak saklanır.
+Anahtarın kendisi buraya hiçbir zaman yazılmaz: yapılandırmada yalnızca anahtarın adı bulunur.
+
+## Kurulum {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Ardından eklentiyi uygulamanın Rust tarafına ekleyin.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Tauri tarafını hazırlayın {#set-up-the-tauri-side}
+
+Eklentiyi kaydedin ve yapılandırmayı okuyan her pencerede eklentinin komutlarına izin verin.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Ekranı gösterin {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Uzun metin analizi", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("tr")} />;
+}
+```
+
+- `roles`, her uygulamada bulunan `default` rolü dışında, uygulamanın modelleri ne için kullandığını belirtir.
+  `required: false` olan bir rol modelsiz bırakılabilir: o zaman bu rol için varsayılan rolün modeli kullanılır.
+- `labels`, ekrandaki metinleri içerir.
+  `labelsFor` bir dil etiketi alır ve bu sitedeki 19 dili destekler.
+- Uygulamanın bir shadcn/ui teması varsa ekran, açık ya da koyu, renklerini o temadan alır.
+
+## Bir model çağırın {#call-a-model}
+
+Uygulamanın kodu, katalogdan modeli rolüyle ister.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready`, uygulamanın ihtiyaç duyduğu her rolün bir modeli ve o modelin anahtarı olup olmadığını söyler.
+
+## Tauri dışında {#outside-tauri}
+
+Ekran; yapılandırma dosyasına, anahtarlara ve ağa bir `Host` üzerinden ulaşır.
+`tauriHost()` bunlardan biridir; `memoryHost()` ise bir web sayfası veya test için her şeyi bellekte tutar.
+Başka bir çalışma ortamındaki uygulama kendi `Host` nesnesini yazar.
+
+## Sonraki adımlar {#next-steps}
+
+- [Ayarlar ekranını kullanma](../using-the-screen/), ekranı uygulamanızı kullananlara anlatır.
+- [Gemini ile yapay zekayı ücretsiz kullanın](../free-ai/), onlara hiçbir ücret ödemeden nasıl anahtar alacaklarını gösterir.
+- Gerisi [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) dosyasındadır: nelerin nerede saklandığı, isteklerin nasıl gönderildiği, ekranın görünümünün nasıl değiştirileceği ve ayarların koddan nasıl yönetileceği.

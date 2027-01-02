@@ -1,0 +1,123 @@
+---
+title: Cách dùng màn hình cài đặt
+description: Cách thêm nhà cung cấp, chọn mô hình và khắc phục sự cố trên màn hình cài đặt của ứng dụng dùng ai-sdk-catalog-settings.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Với ứng dụng có màn hình này, bạn được tự chọn AI mà ứng dụng dùng.
+Bạn cần làm hai việc: thêm một nhà cung cấp, rồi chọn một mô hình.
+
+Các màn hình trong trang này chỉ là hình minh họa nên không bấm được.
+Trong ứng dụng của bạn, màu sắc có thể khác.
+
+## Thêm nhà cung cấp {#add-a-provider}
+
+Nhà cung cấp là nguồn của AI: một dịch vụ như Google, OpenAI hay Anthropic, hoặc máy chủ của riêng bạn.
+Để dùng một dịch vụ, bạn cần có khóa API, tức là một mật khẩu dài do dịch vụ đó cấp.
+
+| Dịch vụ   | Nơi lấy khóa                                                     |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Khóa của Google có thể lấy miễn phí: xem [Dùng AI miễn phí với Gemini](../free-ai/).
+Gói đăng ký ChatGPT hoặc Claude không bao gồm khóa API.
+
+<SettingsScreen moment="empty">Màn hình khi mở lần đầu.</SettingsScreen>
+
+<Steps>
+
+1. Bấm <Label of="chooseProvider" /> rồi chọn dịch vụ.
+   Nếu bạn đã có nhà cung cấp, trước tiên hãy bấm nút + bên cạnh tiêu đề <Label of="providers" />.
+
+2. Dán khóa của bạn vào ô <Label of="apiKey" />.
+   Các ô khác đã được điền sẵn và có thể để nguyên.
+
+3. Bấm <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Đã chọn Google và dán khóa.</SettingsScreen>
+
+Khóa được giữ trong chuỗi khóa của máy tính.
+Màn hình sẽ không hiện lại khóa nữa.
+
+## Chọn mô hình {#choose-a-model}
+
+Khi đã có nhà cung cấp, phần <Label of="roles" /> sẽ xuất hiện, với một dòng cho mỗi việc mà ứng dụng dùng đến AI.
+
+<SettingsScreen moment="no-model" role="Phân tích văn bản dài">
+  Đã lưu nhà cung cấp. Tiếp theo là chọn mô hình.
+</SettingsScreen>
+
+Hãy chọn một mô hình ở dòng <Label of="defaultRole" />.
+Ứng dụng không thể thiếu mô hình này.
+Dòng nào ghi <Label of="unset" /> thì có thể để nguyên: khi đó mô hình ở dòng <Label of="defaultRole" /> sẽ làm luôn việc đó.
+
+Lựa chọn được lưu ngay, và ứng dụng gọi mô hình đúng một lần để xem mô hình có trả lời không.
+Nếu không có gì hiện màu đỏ là xong.
+
+<SettingsScreen moment="ready" role="Phân tích văn bản dài">
+  Ứng dụng đã sẵn sàng. Phân tích văn bản dài dùng cùng mô hình với mọi việc khác.
+</SettingsScreen>
+
+## Khi mô hình không trả lời {#when-the-model-does-not-answer}
+
+Lý do hiện màu đỏ bên dưới mô hình, đúng nguyên văn lời của dịch vụ.
+
+<SettingsScreen moment="wrong-key">Google không chấp nhận khóa.</SettingsScreen>
+
+- **Khóa bị sai**, như ở đây.
+  Bấm vào tên nhà cung cấp, dán lại khóa rồi bấm <Label of="save" />.
+- **Đã hết hạn mức**, thường kèm số 429.
+  Chờ một lúc, hoặc chọn mô hình khác.
+- **Không kết nối được với máy chủ.**
+  Kiểm tra kết nối mạng; nếu là máy chủ của riêng bạn, hãy kiểm tra cả địa chỉ và xem máy chủ có đang chạy không.
+
+## Thay đổi hoặc xóa nhà cung cấp {#change-or-remove-a-provider}
+
+Bấm vào tên nhà cung cấp để mở.
+
+<SettingsScreen moment="open-provider">Nhà cung cấp đang được mở.</SettingsScreen>
+
+- Để đổi khóa, hãy dán khóa mới rồi bấm <Label of="save" />.
+  Các dấu chấm trong ô cho biết đã có khóa; nếu bạn không nhập gì, khóa đó vẫn được giữ nguyên.
+- Để xóa nhà cung cấp, hãy bấm <Label of="remove" />.
+  Khóa của nhà cung cấp đó cũng bị xóa theo, và các mô hình đã chọn từ đó sẽ bị bỏ chọn.
+  Ứng dụng sẽ hỏi lại bạn một lần trước khi xóa.
+
+## Dùng máy chủ của riêng bạn {#use-a-server-of-your-own}
+
+Máy chủ tương thích với API của OpenAI cũng có thể là nhà cung cấp, chẳng hạn như [Ollama](https://ollama.com) trên máy tính của bạn.
+
+<Steps>
+
+1. Bấm <Label of="chooseProvider" /> rồi chọn OpenAI.
+
+2. Nhập vào ô <Label of="name" /> một tên dễ nhận ra, chẳng hạn `ollama`.
+
+3. Nhập địa chỉ máy chủ vào ô **Base URL**.
+   Với Ollama, địa chỉ là `http://localhost:11434/v1`.
+
+4. Nếu máy chủ không yêu cầu khóa, hãy để trống ô <Label of="apiKey" />, rồi bấm <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Đang thêm Ollama bên cạnh Google.</SettingsScreen>
+
+Sau đó, bạn có thể chọn các mô hình có trên máy chủ.
+
+## Dành cho người dùng nâng cao: sửa cấu hình dưới dạng JSON {#edit-the-config-as-json}
+
+<Label of="editAsJson" /> là chế độ dành cho người dùng nâng cao: dùng khi bạn muốn tinh chỉnh tham số của mô hình hoặc dùng API gateway có định dạng riêng.
+
+<SettingsScreen moment="json">Vẫn những cài đặt đó, dưới dạng JSON.</SettingsScreen>
+
+Bấm <Label of="save" /> để lưu những gì bạn đã viết.
+Nếu cấu hình cần một khóa mà bạn chưa nhập, biểu mẫu sẽ hiện lại và yêu cầu khóa đó.
+
+Liên kết <Label of="configGuide" /> mở trang về [tệp cấu hình](../../catalog/configuration/), có sẵn các cấu hình mẫu để bạn bắt đầu.

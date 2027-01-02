@@ -1,0 +1,82 @@
+---
+title: Gemini なら無料で AI を使えます
+description: Google の Gemini には無料枠があります。Google アカウントでキーを取り、アプリに貼り付ければ、AI が使えます。
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+API キーをまだ持っていないなら、Google の AI、Gemini から始めましょう。
+無料枠があるので、必要なのは Google アカウントだけです。
+支払い方法の登録もいりません。
+キーを取ってアプリに貼り付ければ、もう AI が使えます。
+
+## キーを取る {#get-a-key}
+
+:::note
+ここで示す手順と画像は、<CaptureDate />時点の Google AI Studio のものです。
+画面の内容や手順、無料枠の条件は、今後変わることがあります。
+:::
+
+<Steps>
+
+1. [Google AI Studio の API キーのページ](https://aistudio.google.com/api-keys)を開き、Google アカウントでログインします。
+
+2. 初めて開くと「AI Studio へようこそ」の画面が出ます。
+
+   ![「AI Studio へようこそ」の画面。「契約」の 1 つ目にチェックが入り、右下に「続行」のボタン](../../../../assets/aistudio/ja/welcome.png)
+
+   同意したら「契約」の 1 つ目にチェックを入れて、「続行」を押します。
+   2 つ目は Google からのメールの受け取りなので、入れなくてもかまいません。
+
+3. 少し待つと、あなた用のキーが自動で発行され、一覧に表示されます。
+
+   ![「API キー」のページ。一覧に Default Gemini API Key の行があり、その右にコピーのボタン。右上に「API キーを作成」のボタン](../../../../assets/aistudio/ja/api-keys.png)
+
+   「請求階層」の列が「無料枠」となっていることを確かめ、右にあるコピーのボタンを押します。
+   これで、キーがコピーされました。
+   一覧に何もなければ、右上の「API キーを作成」で作れます。
+
+</Steps>
+
+キーはパスワードと同じように扱い、人に見せないでください。
+
+## アプリに貼り付ける {#paste-it-into-the-app}
+
+<Steps>
+
+1. アプリの設定を開き、「<Label of="chooseProvider" />」を押して Google を選びます。
+
+2. 「<Label of="apiKey" />」にキーを貼り付けて、「<Label of="save" />」を押します。
+
+   <SettingsScreen moment="new-provider">Google を選び、キーを貼り付けたところ。</SettingsScreen>
+
+3. 「<Label of="defaultRole" />」で `gemini-flash-latest` を選びます。
+   速さが持ち味の Flash モデルのうち、いつも最新のものを指す名前です。
+
+   <SettingsScreen moment="ready">これで完了です。アプリの AI が使えます。</SettingsScreen>
+
+</Steps>
+
+赤い文字が出たら、[モデルが答えないとき](../using-the-screen/#when-the-model-does-not-answer)をご覧ください。
+
+## 知っておきたいこと {#good-to-know}
+
+- **無料なのは一部のモデルです。**
+  Flash のモデルは無料で使えます。
+  Pro のような大きなモデルは、無料では使えません。
+  どのモデルが無料かは、[Google の料金表](https://aistudio.google.com/docs/pricing)にあります。
+- **使える量に上限があります。**
+  上限に達すると、429 という数字の入ったエラーが出ます。
+  しばらく待ってください。
+  1 日の回数は、太平洋時間の午前 0 時に数え直しになります。
+  自分の上限は [AI Studio](https://aistudio.google.com/rate-limit) で見られます。
+- **秘密の内容は送らないでください。**
+  無料枠では、送った内容と返ってきた内容を、Google が製品の改善に使うことがあり、人が読むこともあります。
+  個人情報や契約書、パスワードなどは送らないか、有料のキーを使ってください。
+  欧州経済領域、スイス、英国では扱いが違います。
+  詳しくは [Google の規約](https://aistudio.google.com/docs/terms)をご覧ください。
+- **使える人に条件があります。**
+  18 歳以上で、[Gemini API を使える国や地域](https://aistudio.google.com/docs/available-regions)にいる必要があります。

@@ -1,0 +1,78 @@
+---
+title: Pakai AI gratis dengan Gemini
+description: Gemini dari Google punya paket gratis. Ambil kunci dengan akun Google Anda, tempelkan di aplikasi, dan AI-nya langsung bisa dipakai.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Belum punya kunci API? Mulai saja dengan Gemini, AI dari Google.
+Gemini punya paket gratis: Anda hanya perlu akun Google, tanpa mengisi data pembayaran apa pun.
+Ambil kuncinya, tempelkan di aplikasi, dan AI siap Anda pakai.
+
+## Mendapatkan kunci {#get-a-key}
+
+:::note
+Langkah dan gambar ini menunjukkan Google AI Studio per <CaptureDate />.
+Google dapat mengubah tampilan, langkah-langkahnya, dan juga ketentuan paket gratisnya.
+:::
+
+<Steps>
+
+1. Buka [halaman kunci API di Google AI Studio](https://aistudio.google.com/api-keys) dan masuk dengan akun Google Anda.
+
+2. Saat pertama kali dibuka, AI Studio menampilkan jendela sambutan.
+
+   ![Jendela "Welcome to AI Studio". Kotak pertama di bawah "Agreements" sudah dicentang, dan tombol "Continue" ada di kanan bawah.](../../../../assets/aistudio/en/welcome.png)
+
+   Jika setuju, centang kotak pertama di bawah "Agreements" dan klik "Continue".
+   Kotak kedua untuk menerima email dari Google, dan boleh dikosongkan.
+
+3. Tunggu sebentar, dan kunci yang dibuatkan untuk Anda muncul di daftar.
+
+   ![Halaman "API Keys". Di daftar ada baris bernama Default Gemini API Key, dengan tombol salin di sebelah kanannya. Tombol "Create API key" ada di kanan atas.](../../../../assets/aistudio/en/api-keys.png)
+
+   Pastikan di bawah "Billing Tier" tertulis "Free tier", lalu klik tombol salin di sebelah kanan.
+   Kunci Anda sekarang sudah disalin.
+   Jika daftarnya kosong, buat kunci dengan "Create API key" di kanan atas.
+
+</Steps>
+
+Perlakukan kunci ini seperti kata sandi, dan jangan tunjukkan kepada siapa pun.
+
+## Menempelkannya di aplikasi {#paste-it-into-the-app}
+
+<Steps>
+
+1. Buka pengaturan aplikasi, klik <Label of="chooseProvider" />, dan pilih Google.
+
+2. Tempelkan kunci di kolom <Label of="apiKey" />, lalu klik <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">Google sudah dipilih, dan kuncinya sudah ditempelkan.</SettingsScreen>
+
+3. Di baris <Label of="defaultRole" />, pilih `gemini-flash-latest`.
+   Ini selalu model terbaru dari jajaran Flash yang cepat.
+
+   <SettingsScreen moment="ready">Selesai. AI di aplikasi sekarang sudah berfungsi.</SettingsScreen>
+
+</Steps>
+
+Jika muncul tulisan merah, lihat [Jika model tidak menjawab](../using-the-screen/#when-the-model-does-not-answer).
+
+## Yang perlu diketahui {#good-to-know}
+
+- **Tidak semua model gratis.**
+  Model Flash gratis, sedangkan model yang lebih besar, seperti Pro, tidak.
+  [Daftar harga Google](https://aistudio.google.com/docs/pricing) menunjukkan mana yang gratis dan mana yang tidak.
+- **Ada batas pemakaian.**
+  Jika batas itu tercapai, aplikasi menampilkan error dengan angka 429.
+  Tunggu beberapa saat: hitungan harian dimulai lagi pada tengah malam Waktu Pasifik (Amerika Serikat).
+  AI Studio menampilkan [batas pemakaian Anda sendiri](https://aistudio.google.com/rate-limit).
+- **Jangan kirim hal yang rahasia.**
+  Di paket gratis, Google dapat memakai apa yang Anda kirim dan jawaban yang Anda terima untuk meningkatkan produknya, dan isinya mungkin dibaca orang.
+  Jangan sertakan nama, kontrak, atau kata sandi, atau gunakan kunci berbayar.
+  Aturan lain berlaku di Wilayah Ekonomi Eropa, Swiss, dan Britania Raya: lihat [ketentuan Google](https://aistudio.google.com/docs/terms).
+- **Tidak semua orang bisa memakainya.**
+  Anda harus berusia 18 tahun ke atas dan berada di [negara tempat Gemini API tersedia](https://aistudio.google.com/docs/available-regions).

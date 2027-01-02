@@ -1,0 +1,124 @@
+---
+title: Primi passi
+description: Che cos'è ai-sdk-catalog-settings e come inserire la sua schermata delle impostazioni in un'app.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` è una schermata delle impostazioni pronta all'uso per le app che usano [`ai-sdk-catalog`](../../catalog/getting-started/).
+Chi usa la tua app aggiunge i provider di IA che ha e sceglie un modello per ogni cosa che l'app fa.
+La tua app non ha bisogno di un proprio modulo né di una propria gestione delle chiavi, e il suo codice non nomina alcun vendor.
+
+<SettingsScreen moment="ready" role="Analisi di testi lunghi">
+  La schermata delle impostazioni di un'app: un provider e il modello per ogni cosa che l'app fa.
+</SettingsScreen>
+
+È composta da due metà, rilasciate sempre insieme con la stessa versione.
+
+- Il pacchetto npm `ai-sdk-catalog-settings` contiene la schermata, un componente React, e lo stato che c'è dietro.
+- Il crate Rust `tauri-plugin-ai-sdk-catalog` è un plugin Tauri che legge e scrive il file di configurazione dell'app e conserva le chiavi nel portachiavi di sistema.
+
+Ciò che l'utente imposta viene salvato come una normale [configurazione di `ai-sdk-catalog`](../../catalog/configuration/).
+Le chiavi non vi vengono mai scritte: la configurazione ne contiene solo il nome.
+
+## Installa {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Poi aggiungi il plugin alla parte Rust dell'app.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Prepara la parte Tauri {#set-up-the-tauri-side}
+
+Registra il plugin e consenti i suoi comandi in ogni finestra che legge la configurazione.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Mostra la schermata {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Analisi di testi lunghi", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("it")} />;
+}
+```
+
+- `roles` indica per che cosa l'app usa i modelli, oltre al ruolo `default` che ogni app ha.
+  Un ruolo con `required: false` può restare senza modello: in quel caso si usa il modello del ruolo predefinito.
+- `labels` contiene i testi della schermata.
+  `labelsFor` accetta un tag di lingua e conosce le 19 lingue di questo sito.
+- Se l'app ha un tema shadcn/ui, la schermata ne riprende i colori, chiari o scuri.
+
+## Chiama un modello {#call-a-model}
+
+Il codice dell'app chiede i modelli al catalogo per ruolo.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` indica se ogni ruolo di cui l'app ha bisogno ha un modello e la relativa chiave.
+
+## Fuori da Tauri {#outside-tauri}
+
+La schermata accede al file di configurazione, alle chiavi e alla rete tramite un `Host`.
+`tauriHost()` è uno di questi, e `memoryHost()` tiene tutto in memoria, per una pagina web o un test.
+Per un'app su un altro runtime, scrivi il tuo.
+
+## Passi successivi {#next-steps}
+
+- [Come usare la schermata delle impostazioni](../using-the-screen/) spiega la schermata a chi usa la tua app.
+- [Usa l'IA gratis con Gemini](../free-ai/) mostra come ottenere una chiave che non costa nulla.
+- Il [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) contiene tutto il resto: dove viene salvata ogni cosa, come vengono inviate le richieste, come cambiare l'aspetto della schermata e come gestire le impostazioni dal codice.

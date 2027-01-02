@@ -72,10 +72,19 @@ export default defineConfig({
 					// Each is labelled with its page's title, in the reader's language.
 					items: ["catalog/getting-started", "catalog/configuration", "catalog/reference"],
 				},
+				{
+					label: "ai-sdk-catalog-settings",
+					items: [
+						"catalog-settings/getting-started",
+						"catalog-settings/using-the-screen",
+						"catalog-settings/free-ai",
+					],
+				},
 			],
 			// /llms.txt, /llms-small.txt, /llms-full.txt — generated into dist/ at
 			// build time (never committed), so LLMs can read the docs as Markdown.
-			plugins: [starlightLlmsTxt()],
+			// A picture of the settings screen (settings-screen.astro) leaves its caption there alone.
+			plugins: [starlightLlmsTxt({ customSelectors: { all: ["[inert]"] } })],
 		}),
 		// Starlight brings a sitemap of its own unless there is one here. This one
 		// leaves out the paths with no language, which only redirect.

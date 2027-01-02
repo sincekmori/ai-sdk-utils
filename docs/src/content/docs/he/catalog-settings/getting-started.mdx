@@ -1,0 +1,124 @@
+---
+title: תחילת העבודה
+description: מהי ai-sdk-catalog-settings, ואיך משלבים את מסך ההגדרות שלה באפליקציה.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+החבילה `ai-sdk-catalog-settings` היא מסך הגדרות מוכן לשימוש לאפליקציות שמשתמשות ב-[`ai-sdk-catalog`](../../catalog/getting-started/).
+המשתמשים באפליקציה שלכם מוסיפים את ספקי ה-AI שיש להם, ובוחרים מודל לכל דבר שהאפליקציה עושה.
+האפליקציה לא צריכה טופס משלה או טיפול משלה במפתחות, והקוד שלה לא מזכיר אף vendor.
+
+<SettingsScreen moment="ready" role="ניתוח טקסטים ארוכים">
+  מסך ההגדרות של אפליקציה: ספק אחד, ומודל לכל דבר שהאפליקציה עושה.
+</SettingsScreen>
+
+היא בנויה משני חלקים, שיוצאים תמיד יחד ובאותה גרסה.
+
+- חבילת ה-npm בשם `ai-sdk-catalog-settings` מכילה את המסך, שהוא רכיב React, ואת ה-state שמאחוריו.
+- ה-crate של Rust בשם `tauri-plugin-ai-sdk-catalog` הוא תוסף Tauri שקורא וכותב את קובץ התצורה של האפליקציה ושומר את המפתחות ב-keychain של המערכת.
+
+מה שהמשתמש מגדיר נשמר כ[תצורה רגילה של `ai-sdk-catalog`](../../catalog/configuration/).
+המפתח עצמו לעולם לא נכתב בה: התצורה רק מציינת את שם המפתח.
+
+## התקנה {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+אחר כך הוסיפו את התוסף לצד ה-Rust של האפליקציה.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## הגדרת הצד של Tauri {#set-up-the-tauri-side}
+
+רשמו את התוסף, ואשרו את הפקודות שלו בכל חלון שקורא את התצורה.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## הצגת המסך {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "ניתוח טקסטים ארוכים", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("he")} />;
+}
+```
+
+- האפשרות `roles` אומרת למה האפליקציה משתמשת במודלים, נוסף על התפקיד `default` שקיים בכל אפליקציה.
+  תפקיד עם `required: false` יכול להישאר בלי מודל: במקרה כזה משרת אותו המודל של תפקיד ברירת המחדל.
+- האפשרות `labels` מכילה את הטקסטים של המסך.
+  הפונקציה `labelsFor` מקבלת תג שפה, ומכירה את 19 השפות של האתר הזה.
+- אם לאפליקציה יש ערכת נושא של shadcn/ui, המסך לוקח ממנה את הצבעים שלו, בהירים או כהים.
+
+## קריאה למודל {#call-a-model}
+
+הקוד של האפליקציה מבקש מה-catalog מודל לפי תפקיד.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+הערך `ready` אומר אם לכל תפקיד שהאפליקציה צריכה יש מודל, וגם המפתח שלו.
+
+## מחוץ ל-Tauri {#outside-tauri}
+
+המסך מגיע לקובץ התצורה, למפתחות ולרשת דרך `Host`.
+הפונקציה `tauriHost()` יוצרת אחד כזה, ו-`memoryHost()` שומרת הכול בזיכרון, לדף אינטרנט או לבדיקה.
+אפליקציה שרצה על runtime אחר כותבת אחד משלה.
+
+## השלבים הבאים {#next-steps}
+
+- הדף [שימוש במסך ההגדרות](../using-the-screen/) מסביר את המסך למשתמשים באפליקציה שלכם.
+- הדף [השתמשו ב-AI בחינם עם Gemini](../free-ai/) מראה להם איך להשיג מפתח שלא עולה כסף.
+- כל השאר נמצא ב-[README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme): היכן הדברים נשמרים, איך הבקשות נשלחות, איך משנים את מראה המסך ואיך עובדים עם ההגדרות מתוך הקוד.

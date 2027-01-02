@@ -1,0 +1,78 @@
+---
+title: ใช้ AI ฟรีด้วย Gemini
+description: Gemini ของ Google มีแบบใช้ฟรี รับคีย์ด้วยบัญชี Google วางลงในแอป แล้ว AI ของแอปก็ใช้งานได้เลย
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+ยังไม่มีคีย์ API ใช่ไหม เริ่มจาก Gemini ซึ่งเป็น AI ของ Google กันเลย
+Gemini มีแบบใช้ฟรี แค่มีบัญชี Google ก็พอ ไม่ต้องใส่ข้อมูลการชำระเงิน
+รับคีย์ วางลงในแอป แล้วใช้ AI ได้เลย
+
+## รับคีย์ {#get-a-key}
+
+:::note
+ขั้นตอนและภาพเหล่านี้แสดง Google AI Studio ณ วันที่ <CaptureDate />
+Google อาจเปลี่ยนหน้าจอ ขั้นตอน รวมถึงเงื่อนไขของแบบใช้ฟรีได้
+:::
+
+<Steps>
+
+1. เปิด[หน้าคีย์ API ของ Google AI Studio](https://aistudio.google.com/api-keys) แล้วลงชื่อเข้าใช้ด้วยบัญชี Google ของคุณ
+
+2. เมื่อเข้าครั้งแรก AI Studio จะแสดงหน้าต่างต้อนรับ
+
+   ![หน้าต่าง "Welcome to AI Studio" ช่องแรกใต้ "Agreements" มีเครื่องหมายถูก และปุ่ม "Continue" อยู่ที่มุมขวาล่าง](../../../../assets/aistudio/en/welcome.png)
+
+   ถ้าคุณยอมรับ ให้ทำเครื่องหมายถูกที่ช่องแรกใต้ "Agreements" แล้วกด "Continue"
+   ช่องที่สองมีไว้รับอีเมลจาก Google จะเว้นว่างไว้ก็ได้
+
+3. รอสักครู่ แล้วคีย์ที่สร้างให้คุณจะปรากฏในรายการ
+
+   ![หน้า "API Keys" ในรายการมีแถวชื่อ Default Gemini API Key โดยมีปุ่มคัดลอกอยู่ทางขวา ปุ่ม "Create API key" อยู่ที่มุมขวาบน](../../../../assets/aistudio/en/api-keys.png)
+
+   ตรวจดูว่าคอลัมน์ "Billing Tier" ขึ้นว่า "Free tier" แล้วกดปุ่มคัดลอกทางขวา
+   เท่านี้ก็คัดลอกคีย์เรียบร้อยแล้ว
+   ถ้ารายการว่างเปล่า ให้สร้างคีย์ด้วยปุ่ม "Create API key" ที่มุมขวาบน
+
+</Steps>
+
+ดูแลคีย์เหมือนรหัสผ่าน และอย่าให้ใครเห็น
+
+## วางคีย์ลงในแอป {#paste-it-into-the-app}
+
+<Steps>
+
+1. เปิดการตั้งค่าของแอป กด <Label of="chooseProvider" /> แล้วเลือก Google
+
+2. วางคีย์ในช่อง <Label of="apiKey" /> แล้วกด <Label of="save" />
+
+   <SettingsScreen moment="new-provider">เลือก Google และวางคีย์แล้ว</SettingsScreen>
+
+3. ในบรรทัด <Label of="defaultRole" /> ให้เลือก `gemini-flash-latest`
+   ชื่อนี้คือโมเดลรุ่นล่าสุดเสมอในกลุ่ม Flash ที่ตอบได้รวดเร็ว
+
+   <SettingsScreen moment="ready">เท่านี้ก็เสร็จแล้ว AI ของแอปใช้งานได้แล้ว</SettingsScreen>
+
+</Steps>
+
+ถ้ามีอะไรขึ้นเป็นสีแดง ดูที่[เมื่อโมเดลไม่ตอบ](../using-the-screen/#when-the-model-does-not-answer)
+
+## เรื่องที่ควรรู้ {#good-to-know}
+
+- **ไม่ใช่ทุกโมเดลที่ฟรี**
+  โมเดล Flash ใช้ได้ฟรี ส่วนโมเดลที่ใหญ่กว่า เช่น Pro ไม่ฟรี
+  ดูว่าโมเดลใดฟรีบ้างได้ใน[ตารางราคาของ Google](https://aistudio.google.com/docs/pricing)
+- **ใช้ได้ในปริมาณจำกัด**
+  เมื่อใช้จนถึงขีดจำกัด แอปจะแสดงข้อผิดพลาดที่มีเลข 429
+  ให้รอสักพัก จำนวนครั้งต่อวันจะเริ่มนับใหม่ตอนเที่ยงคืนตามเวลาแปซิฟิก
+  ดู[ขีดจำกัดของคุณเอง](https://aistudio.google.com/rate-limit)ได้ใน AI Studio
+- **อย่าส่งข้อมูลที่เป็นความลับ**
+  ในแบบใช้ฟรี Google อาจนำสิ่งที่คุณส่งและคำตอบที่ได้รับไปใช้ปรับปรุงผลิตภัณฑ์ของตน และอาจมีคนเปิดอ่าน
+  อย่าใส่ชื่อบุคคล สัญญา หรือรหัสผ่าน หรือไม่ก็ใช้คีย์แบบเสียเงิน
+  ในเขตเศรษฐกิจยุโรป สวิตเซอร์แลนด์ และสหราชอาณาจักรมีกฎที่ต่างออกไป ดูที่[ข้อกำหนดของ Google](https://aistudio.google.com/docs/terms)
+- **ไม่ใช่ทุกคนที่ใช้ได้**
+  คุณต้องมีอายุ 18 ปีขึ้นไป และอยู่ใน[ประเทศที่ใช้ Gemini API ได้](https://aistudio.google.com/docs/available-regions)

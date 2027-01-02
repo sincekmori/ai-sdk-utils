@@ -1,0 +1,129 @@
+---
+title: はじめに
+description: ai-sdk-catalog-settings とは何か、設定画面をアプリに組み込むにはどうするか。
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` は、[`ai-sdk-catalog`](../../catalog/getting-started/) を使うアプリに、そのまま組み込める設定画面です。
+アプリの利用者が、自分の使える AI のプロバイダーを追加し、アプリの用途ごとにモデルを選びます。
+アプリ側で入力欄やキーの管理を作る必要はなく、コードに vendor の名前も出てきません。
+
+<SettingsScreen moment="ready" role="長文の分析">
+  アプリの設定画面。プロバイダーが 1 つあり、用途ごとにモデルが決まっています。
+</SettingsScreen>
+
+2 つの部分からなり、いつも同じバージョンで一緒にリリースされます。
+
+- npm パッケージの `ai-sdk-catalog-settings` は、画面（React コンポーネント）と、その裏にある状態を持ちます。
+- Rust の crate の `tauri-plugin-ai-sdk-catalog` は、アプリの設定ファイルを読み書きし、キーをシステムのキーチェーンに保存する Tauri プラグインです。
+
+利用者が決めたことは、普通の [`ai-sdk-catalog` の設定](../../catalog/configuration/)として保存されます。
+キーそのものは設定に書かれません。
+設定が持つのは、キーの名前だけです。
+
+## インストール {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+続けて、アプリの Rust 側にプラグインを追加します。
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Tauri 側の準備 {#set-up-the-tauri-side}
+
+プラグインを登録し、設定を読むすべてのウィンドウに、そのコマンドを許可します。
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## 画面を表示する {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "長文の分析", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("ja")} />;
+}
+```
+
+- `roles` には、どのアプリにもある role `default` のほかに、アプリが何のためにモデルを使うかを書きます。
+  `required: false` の role は、モデルを決めないままにできます。
+  そのときは、default の role のモデルが使われます。
+- `labels` は画面の文言です。
+  `labelsFor` は言語タグを受け取り、このサイトと同じ 19 の言語に対応しています。
+- アプリに shadcn/ui の theme があれば、画面はその色に合わせます。
+  ライトでもダークでも同じです。
+
+## モデルを呼び出す {#call-a-model}
+
+アプリのコードは、role の名前でモデルを求めます。
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` は、アプリに必要なすべての role に、モデルとそのキーが揃っているかどうかを表します。
+
+## Tauri 以外で使う {#outside-tauri}
+
+画面は、設定ファイル、キー、ネットワークに `Host` を通して触れます。
+`tauriHost()` はその 1 つです。
+`memoryHost()` はすべてをメモリに置くので、ウェブページやテストに使えます。
+ほかの runtime のアプリは、自分で `Host` を書きます。
+
+## 次のステップ {#next-steps}
+
+- [設定画面の使い方](../using-the-screen/)は、アプリの利用者に向けた画面の説明です。
+- [Gemini なら無料で AI を使えます](../free-ai/)は、お金のかからないキーの取り方の説明です。
+- そのほかのことは [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) にあります。
+  保存場所、リクエストの送り方、見た目の変え方、コードから設定を操作する方法などです。

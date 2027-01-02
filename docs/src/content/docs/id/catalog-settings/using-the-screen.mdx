@@ -1,0 +1,123 @@
+---
+title: Menggunakan layar pengaturan
+description: Cara menambahkan penyedia, memilih model, dan memperbaiki yang tidak berfungsi, di layar pengaturan aplikasi yang memakai ai-sdk-catalog-settings.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Di aplikasi yang memiliki layar ini, Anda bisa memilih sendiri AI yang dipakainya.
+Hanya ada dua langkah: tambahkan penyedia, lalu pilih model.
+
+Layar di halaman ini hanya gambar, jadi tidak ada yang bisa diklik di dalamnya.
+Warnanya mungkin berbeda di aplikasi Anda.
+
+## Menambahkan penyedia {#add-a-provider}
+
+Penyedia adalah asal AI-nya: layanan seperti Google, OpenAI, atau Anthropic, atau server milik Anda sendiri.
+Untuk memakai sebuah layanan, Anda memerlukan kunci API, semacam kata sandi panjang yang diberikan layanan itu kepada Anda.
+
+| Layanan   | Tempat mendapatkan kunci                                         |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Kunci dari Google bisa didapat secara gratis: lihat [Pakai AI gratis dengan Gemini](../free-ai/).
+Langganan ChatGPT atau Claude tidak mencakup kunci API.
+
+<SettingsScreen moment="empty">Layar saat pertama kali dibuka.</SettingsScreen>
+
+<Steps>
+
+1. Klik <Label of="chooseProvider" /> dan pilih layanannya.
+   Jika sudah ada penyedia, klik dulu tombol + di samping <Label of="providers" />.
+
+2. Tempelkan kunci Anda di kolom <Label of="apiKey" />.
+   Kolom lainnya terisi otomatis dan bisa dibiarkan apa adanya.
+
+3. Klik <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Google sudah dipilih, dan kuncinya sudah ditempelkan.</SettingsScreen>
+
+Kunci disimpan di keychain komputer Anda, tempat aman untuk kata sandi.
+Layar ini tidak akan menampilkannya lagi.
+
+## Memilih model {#choose-a-model}
+
+Setelah ada penyedia, muncul bagian <Label of="roles" />, dengan satu baris untuk setiap hal yang dikerjakan aplikasi dengan AI.
+
+<SettingsScreen moment="no-model" role="Analisis teks panjang">
+  Penyedia sudah disimpan. Berikutnya, modelnya.
+</SettingsScreen>
+
+Pilih model di baris <Label of="defaultRole" />.
+Aplikasi tidak bisa berjalan tanpa yang satu ini.
+Baris yang bertuliskan <Label of="unset" /> boleh dibiarkan begitu saja: model di baris <Label of="defaultRole" /> akan mengerjakannya juga.
+
+Pilihan Anda langsung disimpan, dan aplikasi memanggil model itu satu kali untuk melihat apakah model menjawab.
+Jika tidak ada tulisan merah yang muncul, selesai sudah.
+
+<SettingsScreen moment="ready" role="Analisis teks panjang">
+  Aplikasi siap dipakai. Analisis teks panjang memakai model yang sama dengan yang lainnya.
+</SettingsScreen>
+
+## Jika model tidak menjawab {#when-the-model-does-not-answer}
+
+Alasannya muncul dengan tulisan merah di bawah model, persis seperti yang dikirim layanannya.
+
+<SettingsScreen moment="wrong-key">Google tidak menerima kuncinya.</SettingsScreen>
+
+- **Kuncinya salah**, seperti pada gambar ini.
+  Klik nama penyedia, tempelkan lagi kuncinya, lalu klik <Label of="save" />.
+- **Batas pemakaian tercapai**, sering kali disertai angka 429.
+  Tunggu beberapa saat, atau pilih model lain.
+- **Server tidak bisa dihubungi.**
+  Periksa koneksi internet Anda, dan jika itu server Anda sendiri, periksa juga alamatnya dan apakah server sedang berjalan.
+
+## Mengubah atau menghapus penyedia {#change-or-remove-a-provider}
+
+Klik nama penyedia untuk membukanya.
+
+<SettingsScreen moment="open-provider">Penyedia yang sudah dibuka.</SettingsScreen>
+
+- Untuk mengganti kunci, tempelkan kunci yang baru, lalu klik <Label of="save" />.
+  Titik-titik di kolom itu menandakan sudah ada kunci yang tersimpan, dan kunci itu tetap ada jika Anda tidak mengetik apa pun.
+- Untuk menghapus penyedia, klik <Label of="remove" />.
+  Kuncinya ikut terhapus, begitu juga pilihan yang memakai modelnya.
+  Aplikasi bertanya satu kali sebelum melakukannya.
+
+## Memakai server sendiri {#use-a-server-of-your-own}
+
+Server yang mendukung API OpenAI juga bisa menjadi penyedia, misalnya [Ollama](https://ollama.com) di komputer Anda sendiri.
+
+<Steps>
+
+1. Klik <Label of="chooseProvider" /> dan pilih OpenAI.
+
+2. Di kolom <Label of="name" />, tulis nama yang mudah Anda kenali, misalnya `ollama`.
+
+3. Tulis alamat server di kolom **Base URL**.
+   Alamat Ollama adalah `http://localhost:11434/v1`.
+
+4. Kosongkan kolom <Label of="apiKey" /> jika server tidak meminta kunci, lalu klik <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Ollama sedang ditambahkan di samping Google.</SettingsScreen>
+
+Setelah itu, model yang ada di server tersebut bisa dipilih.
+
+## Untuk pengguna mahir: menyunting konfigurasi sebagai JSON {#edit-the-config-as-json}
+
+<Label of="editAsJson" /> adalah mode untuk pengguna mahir: gunakan untuk mengatur parameter model atau memakai gateway API dengan format sendiri.
+
+<SettingsScreen moment="json">Pengaturan yang sama, sebagai JSON.</SettingsScreen>
+
+Klik <Label of="save" /> untuk menyimpan yang Anda tulis.
+Jika konfigurasi itu memerlukan kunci yang belum Anda masukkan, formulir akan muncul lagi dan memintanya.
+
+Tautan <Label of="configGuide" /> membuka halaman tentang [file konfigurasi](../../catalog/configuration/), dengan beberapa konfigurasi sebagai titik awal.

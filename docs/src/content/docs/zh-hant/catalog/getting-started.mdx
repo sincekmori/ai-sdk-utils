@@ -98,7 +98,7 @@ const { text } = await generateText({
 `ai.describe("chat")` 會傳回設定中關於角色背後那個模型的資訊：位址、廠商、預設呼叫設定與價格。
 `ai.providers()`、`ai.roles()` 與 `ai.configuredModels("openai")` 會列出設定中寫明的名稱，可用於設定畫面或模型選擇器。
 模型不必在設定中寫明就能使用，因此最後一個方法提供的是設定中寫明的模型（先是 `models` 下列出的模型，接著是只有角色指向的模型），而不是供應商提供的所有模型。
-[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) 是現成的設定畫面，適用於 React 與 Tauri 應用程式。
+[`ai-sdk-catalog-settings`](../../catalog-settings/getting-started/) 是現成的設定畫面，適用於 React 與 Tauri 應用程式。
 
 ## 透過設定切換端點 {#switch-endpoints-with-the-config}
 

@@ -1,0 +1,124 @@
+---
+title: شروع کار
+description: ai-sdk-catalog-settings چیست و چگونه صفحهٔ تنظیمات آن را در یک برنامه قرار دهید.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+بستهٔ `ai-sdk-catalog-settings` یک صفحهٔ تنظیمات آماده برای برنامه‌هایی است که از [`ai-sdk-catalog`](../../catalog/getting-started/) استفاده می‌کنند.
+کاربران برنامهٔ شما ارائه‌دهندگان هوش مصنوعی خود را اضافه می‌کنند و برای هر کاری که برنامه انجام می‌دهد یک مدل انتخاب می‌کنند.
+برنامهٔ شما نه به فرم جداگانه‌ای نیاز دارد و نه به مدیریت کلیدها، و در کدش نام هیچ vendorی نمی‌آید.
+
+<SettingsScreen moment="ready" role="تحلیل متن‌های بلند">
+  صفحهٔ تنظیمات یک برنامه: یک ارائه‌دهنده، و یک مدل برای هر کاری که برنامه انجام می‌دهد.
+</SettingsScreen>
+
+این مجموعه از دو بخش تشکیل شده است که همیشه با هم و با یک شمارهٔ نسخه منتشر می‌شوند.
+
+- بستهٔ npm با نام `ai-sdk-catalog-settings` خود صفحه را که یک کامپوننت React است و وضعیت (state) پشت آن را در بر دارد.
+- بستهٔ Rust (crate) با نام `tauri-plugin-ai-sdk-catalog` یک افزونهٔ Tauri است که فایل پیکربندی برنامه را می‌خواند و می‌نویسد و کلیدها را در keychain سیستم نگه می‌دارد.
+
+آنچه کاربر تنظیم می‌کند به‌شکل یک [پیکربندی معمولی `ai-sdk-catalog`](../../catalog/configuration/) ذخیره می‌شود.
+خود کلید هرگز در آن نوشته نمی‌شود: پیکربندی فقط نام کلید را می‌آورد.
+
+## نصب {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+سپس افزونه را به بخش Rust برنامه اضافه کنید.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## آماده‌سازی بخش Tauri {#set-up-the-tauri-side}
+
+افزونه را ثبت کنید و در هر پنجره‌ای که پیکربندی را می‌خواند، به دستورهای آن اجازه دهید.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## نمایش صفحه {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "تحلیل متن‌های بلند", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("fa")} />;
+}
+```
+
+- گزینهٔ `roles` می‌گوید برنامه، علاوه بر نقش `default` که در هر برنامه‌ای هست، مدل‌ها را برای چه کارهایی به کار می‌برد.
+  نقشی را که `required: false` دارد می‌توان بدون مدل گذاشت: در این صورت مدل نقش پیش‌فرض آن کار را انجام می‌دهد.
+- گزینهٔ `labels` متن‌های صفحه را در بر دارد.
+  تابع `labelsFor` یک برچسب زبان می‌گیرد و همان ۱۹ زبان این سایت را می‌شناسد.
+- اگر برنامه یک theme از shadcn/ui داشته باشد، صفحه رنگ‌هایش را از آن می‌گیرد، چه روشن و چه تیره.
+
+## فراخوانی مدل {#call-a-model}
+
+کد برنامه مدل را بر اساس نقش از catalog می‌خواهد.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+مقدار `ready` می‌گوید که آیا همهٔ نقش‌هایی که برنامه لازم دارد، مدل و کلید آن را دارند یا نه.
+
+## بیرون از Tauri {#outside-tauri}
+
+صفحهٔ تنظیمات از طریق یک `Host` به فایل پیکربندی، کلیدها و شبکه دسترسی پیدا می‌کند.
+تابع `tauriHost()` یکی از آن‌ها را می‌سازد، و `memoryHost()` همه‌چیز را در حافظه نگه می‌دارد که برای یک صفحهٔ وب یا یک تست مناسب است.
+برنامه‌ای که روی runtime دیگری اجرا می‌شود، `Host` خودش را می‌نویسد.
+
+## گام‌های بعدی {#next-steps}
+
+- راهنمای [استفاده از صفحهٔ تنظیمات](../using-the-screen/) این صفحه را برای کاربران برنامهٔ شما توضیح می‌دهد.
+- صفحهٔ [با Gemini رایگان از هوش مصنوعی استفاده کنید](../free-ai/) به آن‌ها نشان می‌دهد چگونه کلیدی بگیرند که هیچ هزینه‌ای ندارد.
+- بقیهٔ جزئیات در [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) آمده است: محل ذخیرهٔ داده‌ها، نحوهٔ ارسال درخواست‌ها، تغییر ظاهر صفحه و کار با تنظیمات از داخل کد.

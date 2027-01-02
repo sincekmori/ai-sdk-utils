@@ -1,0 +1,78 @@
+---
+title: استخدم الذكاء الاصطناعي مجانًا مع Gemini
+description: يقدّم Gemini من Google باقة مجانية. احصل على مفتاح بحسابك على Google، والصقه في التطبيق، وسيعمل الذكاء الاصطناعي فيه.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+ليس لديك مفتاح API بعد؟ ابدأ مع Gemini، الذكاء الاصطناعي من Google.
+فله باقة مجانية: كل ما تحتاج إليه هو حساب على Google، ولن تُدخل أي بيانات دفع.
+احصل على مفتاح، والصقه في التطبيق، وسيصبح الذكاء الاصطناعي بين يديك.
+
+## الحصول على مفتاح {#get-a-key}
+
+:::note
+تعرض هذه الخطوات والصور Google AI Studio كما كان في <CaptureDate />.
+وقد تغيّر Google الشاشات والخطوات، وكذلك شروط الباقة المجانية.
+:::
+
+<Steps>
+
+1. افتح [صفحة مفاتيح API في Google AI Studio](https://aistudio.google.com/api-keys) وسجّل الدخول بحسابك على Google.
+
+2. في المرة الأولى، تظهر لك نافذة ترحيب من AI Studio.
+
+   ![نافذة «Welcome to AI Studio». المربّع الأول تحت «Agreements» محدّد، والزر «Continue» في أسفل اليمين.](../../../../assets/aistudio/en/welcome.png)
+
+   إذا كنت موافقًا، فحدّد المربّع الأول تحت «Agreements» واضغط على «Continue».
+   أما المربّع الثاني فهو لتلقّي رسائل البريد الإلكتروني من Google، ويمكنك تركه فارغًا.
+
+3. انتظر لحظة، وسيظهر في القائمة مفتاح أُنشئ لك.
+
+   ![صفحة «API Keys». في القائمة سطر باسم Default Gemini API Key، وإلى يمينه زر النسخ. والزر «Create API key» في أعلى اليمين.](../../../../assets/aistudio/en/api-keys.png)
+
+   تأكّد من أن المكتوب تحت «Billing Tier» هو «Free tier»، ثم اضغط على زر النسخ إلى اليمين.
+   بهذا يكون مفتاحك قد نُسخ.
+   وإذا كانت القائمة فارغة، فأنشئ مفتاحًا بالزر «Create API key» في أعلى اليمين.
+
+</Steps>
+
+تعامل مع المفتاح كأنه كلمة مرور، ولا تُطلع عليه أحدًا.
+
+## لصق المفتاح في التطبيق {#paste-it-into-the-app}
+
+<Steps>
+
+1. افتح إعدادات التطبيق، واضغط على <Label of="chooseProvider" /> ثم اختر Google.
+
+2. الصق المفتاح في خانة <Label of="apiKey" /> واضغط على <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">بعد اختيار Google ولصق المفتاح.</SettingsScreen>
+
+3. في السطر <Label of="defaultRole" />، اختر `gemini-flash-latest`.
+   وهو دائمًا الأحدث بين نماذج Flash السريعة.
+
+   <SettingsScreen moment="ready">هذا كل شيء. الذكاء الاصطناعي في التطبيق يعمل الآن.</SettingsScreen>
+
+</Steps>
+
+إذا ظهر شيء باللون الأحمر، فراجع [إذا لم يُجب النموذج](../using-the-screen/#when-the-model-does-not-answer).
+
+## أمور يحسُن أن تعرفها {#good-to-know}
+
+- **ليست كل النماذج مجانية.**
+  نماذج Flash مجانية، أما النماذج الأكبر مثل Pro فليست كذلك.
+  وتبيّن [قائمة أسعار Google](https://aistudio.google.com/docs/pricing) المجاني منها وغير المجاني.
+- **هناك حدّ لما يمكنك استخدامه.**
+  عندما تبلغه، يعرض التطبيق خطأ فيه الرقم 429.
+  انتظر قليلًا: يبدأ العدّ اليومي من جديد عند منتصف الليل بتوقيت المحيط الهادئ.
+  ويمكنك رؤية [الحدود الخاصة بك](https://aistudio.google.com/rate-limit) في AI Studio.
+- **لا ترسل أي شيء سرّي.**
+  في الباقة المجانية، قد تستخدم Google ما ترسله وما يصلك من ردود لتحسين منتجاتها، وقد يقرؤه أشخاص.
+  فلا ترسل أسماء ولا عقودًا ولا كلمات مرور، أو استخدم مفتاحًا مدفوعًا.
+  وتسري قواعد أخرى في المنطقة الاقتصادية الأوروبية وسويسرا والمملكة المتحدة: راجع [شروط Google](https://aistudio.google.com/docs/terms).
+- **ليس متاحًا للجميع.**
+  يجب أن يكون عمرك 18 عامًا أو أكثر، وأن تكون في [بلد تتوفّر فيه Gemini API](https://aistudio.google.com/docs/available-regions).

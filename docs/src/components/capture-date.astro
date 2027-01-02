@@ -1,0 +1,15 @@
+---
+/**
+ * The day the pictures of Google AI Studio (src/assets/aistudio) are from, as
+ * the page's language writes a date. It is changed here when they are taken anew.
+ */
+import { defaultLocale } from "../locales.ts";
+
+const day = "2026-09-22";
+const format = new Intl.DateTimeFormat(Astro.currentLocale ?? defaultLocale, {
+	dateStyle: "long",
+	timeZone: "UTC",
+});
+---
+
+<time datetime={day}>{format.format(new Date(day))}</time>

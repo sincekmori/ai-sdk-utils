@@ -1,0 +1,51 @@
+---
+/**
+ * The settings screen of ai-sdk-catalog-settings at one moment of its use, in
+ * the page's language. It is the real screen, drawn to HTML (see
+ * src/settings-screen.ts), and a picture all the same: nothing in it can be
+ * used. What is between the tags is its caption.
+ */
+import "ai-sdk-catalog-settings/styles.css";
+import { defaultLocale } from "../locales.ts";
+import { type MomentName, screenOf } from "../settings-screen.ts";
+
+interface Props {
+	moment: MomentName;
+	/** The name of something the app uses a model for, besides its default. */
+	role?: string;
+}
+const { moment, role } = Astro.props;
+const html = await screenOf(moment, Astro.currentLocale ?? defaultLocale, role);
+---
+
+<figure class="not-content">
+	<div class="screen" inert data-pagefind-ignore set:html={html} />
+	<figcaption>
+		<slot />
+	</figcaption>
+</figure>
+
+<style>
+	/* The screen takes the site's colours, so it is light or dark as the site is. */
+	.screen {
+		--acs-bg: var(--sl-color-bg);
+		--acs-fg: var(--sl-color-white);
+		--acs-soft: var(--sl-color-gray-6);
+		--acs-quiet: var(--sl-color-gray-3);
+		--acs-line: var(--sl-color-gray-5);
+		--acs-field: var(--sl-color-gray-5);
+		--acs-main: var(--sl-color-white);
+		--acs-on-main: var(--sl-color-black);
+		--acs-bad: light-dark(#dc2626, #f87171);
+		max-width: 36rem;
+		padding: 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: var(--sl-color-bg);
+	}
+	figcaption {
+		margin-top: 0.5rem;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+</style>

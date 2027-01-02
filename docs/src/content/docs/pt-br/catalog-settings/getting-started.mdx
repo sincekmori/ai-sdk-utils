@@ -1,0 +1,124 @@
+---
+title: Primeiros passos
+description: O que é o ai-sdk-catalog-settings e como colocar a tela de configurações dele em uma aplicação.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+O `ai-sdk-catalog-settings` é uma tela de configurações pronta para aplicações que usam o [`ai-sdk-catalog`](../../catalog/getting-started/).
+Quem usa a sua aplicação adiciona os provedores de IA que tem e escolhe um modelo para cada coisa que ela faz.
+Você não precisa criar formulários nem cuidar das chaves, e o seu código não cita nenhum vendor.
+
+<SettingsScreen moment="ready" role="Análise de textos longos">
+  A tela de configurações de uma aplicação: um provedor e o modelo para cada coisa que ela faz.
+</SettingsScreen>
+
+São duas partes, lançadas juntas e sempre com a mesma versão.
+
+- O pacote npm `ai-sdk-catalog-settings` traz a tela, que é um componente React, e o estado por trás dela.
+- O crate Rust `tauri-plugin-ai-sdk-catalog` é um plugin do Tauri que lê e grava o arquivo de configuração da aplicação e guarda as chaves no chaveiro do sistema.
+
+O que o usuário define é salvo como uma [configuração comum do `ai-sdk-catalog`](../../catalog/configuration/).
+A chave nunca é escrita nela: a configuração traz só o nome da chave.
+
+## Instalação {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Depois, adicione o plugin ao lado Rust da aplicação.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Preparar o lado do Tauri {#set-up-the-tauri-side}
+
+Registre o plugin e permita os comandos dele em todas as janelas que leem a configuração.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Mostrar a tela {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Análise de textos longos", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("pt-BR")} />;
+}
+```
+
+- `roles` diz para que a aplicação usa modelos, além do papel `default`, que toda aplicação tem.
+  Um papel com `required: false` pode ficar sem modelo: nesse caso, é usado o modelo do papel padrão.
+- `labels` traz os textos da tela.
+  `labelsFor` recebe uma tag de idioma e conhece os 19 idiomas deste site.
+- Se a aplicação tiver um tema do shadcn/ui, a tela usa as cores dele, no modo claro ou no escuro.
+
+## Chamar um modelo {#call-a-model}
+
+O código da aplicação pede ao catálogo um modelo por papel.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` diz se todos os papéis de que a aplicação precisa têm um modelo e a chave dele.
+
+## Fora do Tauri {#outside-tauri}
+
+A tela acessa o arquivo de configuração, as chaves e a rede por meio de um `Host`.
+`tauriHost()` é um deles, e `memoryHost()` mantém tudo na memória, para uma página web ou um teste.
+Uma aplicação em outro runtime escreve o seu próprio.
+
+## Próximos passos {#next-steps}
+
+- [Como usar a tela de configurações](../using-the-screen/) explica a tela a quem usa a sua aplicação.
+- [Use IA de graça com o Gemini](../free-ai/) mostra a essas pessoas como conseguir uma chave que não custa nada.
+- O [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) traz o resto: onde as coisas são guardadas, como as requisições são enviadas, como mudar a aparência da tela e como controlar as configurações pelo código.

@@ -1,0 +1,78 @@
+---
+title: Use AI for free with Gemini
+description: Google's Gemini has a free tier. Get a key with your Google account, paste it into the app, and its AI works.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+No API key yet? Start with Gemini, Google's AI.
+It has a free tier: all you need is a Google account, and you enter no payment details.
+Get a key, paste it into the app, and the AI is yours to use.
+
+## Get a key
+
+:::note
+These steps and pictures show Google AI Studio as it was on <CaptureDate />.
+Google may change its screens and the steps, and the terms of the free tier too.
+:::
+
+<Steps>
+
+1. Open the [API keys page of Google AI Studio](https://aistudio.google.com/api-keys) and sign in with your Google account.
+
+2. The first time, you are welcomed to AI Studio.
+
+   ![The "Welcome to AI Studio" window. The first box under "Agreements" is ticked, and the "Continue" button is at the bottom right.](../../../../assets/aistudio/en/welcome.png)
+
+   If you agree, tick the first box under "Agreements" and press "Continue".
+   The second box is for emails from Google, and can stay empty.
+
+3. Wait a moment, and a key made for you appears in the list.
+
+   ![The "API Keys" page. The list has a row named Default Gemini API Key, with a copy button to its right. The "Create API key" button is at the top right.](../../../../assets/aistudio/en/api-keys.png)
+
+   Check that "Billing Tier" says "Free tier", and press the copy button to the right.
+   Your key is now copied.
+   If the list is empty, make a key with "Create API key" at the top right.
+
+</Steps>
+
+Treat the key like a password, and show it to nobody.
+
+## Paste it into the app
+
+<Steps>
+
+1. Open the app's settings, press <Label of="chooseProvider" /> and choose Google.
+
+2. Paste the key into <Label of="apiKey" /> and press <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">Google was chosen, and the key pasted.</SettingsScreen>
+
+3. In <Label of="defaultRole" />, choose `gemini-flash-latest`.
+   It is always the newest of the fast Flash models.
+
+   <SettingsScreen moment="ready">That is all. The app's AI works now.</SettingsScreen>
+
+</Steps>
+
+If something appears in red, see [When the model does not answer](../using-the-screen/#when-the-model-does-not-answer).
+
+## Good to know
+
+- **Not every model is free.**
+  The Flash models are, and the larger ones, such as Pro, are not.
+  [Google's price list](https://aistudio.google.com/docs/pricing) says which is which.
+- **There is a limit to how much you can use.**
+  When you reach it, the app shows an error with the number 429.
+  Wait a while: the count for the day starts again at midnight, Pacific Time.
+  AI Studio shows [your own limits](https://aistudio.google.com/rate-limit).
+- **Do not send anything secret.**
+  On the free tier, Google may use what you send and what comes back to improve its products, and people may read it.
+  Keep names, contracts and passwords out of it, or use a paid key.
+  Other rules hold in the European Economic Area, Switzerland and the United Kingdom: see [Google's terms](https://aistudio.google.com/docs/terms).
+- **Not everyone can use it.**
+  You have to be 18 or older, and in [a country where the Gemini API is available](https://aistudio.google.com/docs/available-regions).

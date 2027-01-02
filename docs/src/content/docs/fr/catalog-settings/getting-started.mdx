@@ -1,0 +1,124 @@
+---
+title: Prise en main
+description: Ce qu'est ai-sdk-catalog-settings et comment intégrer son écran de réglages à une application.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` est un écran de réglages prêt à l'emploi pour les applications qui utilisent [`ai-sdk-catalog`](../../catalog/getting-started/).
+Les utilisateurs de votre application ajoutent les fournisseurs d'IA dont ils disposent et choisissent un modèle pour chaque chose que fait l'application.
+Votre application n'a besoin ni de son propre formulaire ni de sa propre gestion des clés, et son code ne nomme aucun vendor.
+
+<SettingsScreen moment="ready" role="Analyse de textes longs">
+  L'écran de réglages d'une application : un fournisseur, et le modèle pour chaque chose que fait l'application.
+</SettingsScreen>
+
+Il se compose de deux moitiés, toujours publiées ensemble sous la même version.
+
+- Le paquet npm `ai-sdk-catalog-settings` contient l'écran, un composant React, et l'état qui se trouve derrière.
+- La crate Rust `tauri-plugin-ai-sdk-catalog` est un plugin Tauri qui lit et écrit le fichier de configuration de l'application et conserve les clés dans le trousseau du système.
+
+Ce que règle l'utilisateur est enregistré sous la forme d'une [configuration `ai-sdk-catalog`](../../catalog/configuration/) ordinaire.
+Une clé n'y est jamais écrite : la configuration ne contient que son nom.
+
+## Installer {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Ajoutez ensuite le plugin à la partie Rust de l'application.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Préparer la partie Tauri {#set-up-the-tauri-side}
+
+Enregistrez le plugin et autorisez ses commandes dans chaque fenêtre qui lit la configuration.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Afficher l'écran {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Analyse de textes longs", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("fr")} />;
+}
+```
+
+- `roles` indique à quoi servent les modèles dans l'application, en plus du rôle `default` que possède toute application.
+  Un rôle avec `required: false` peut rester sans modèle : c'est alors celui du rôle par défaut qui est utilisé.
+- `labels` contient les textes de l'écran.
+  `labelsFor` prend une étiquette de langue et connaît les 19 langues de ce site.
+- Si l'application a un thème shadcn/ui, l'écran en reprend les couleurs, en clair comme en sombre.
+
+## Appeler un modèle {#call-a-model}
+
+Le code de l'application demande les modèles au catalogue par leur rôle.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` indique si chaque rôle dont l'application a besoin a un modèle et la clé correspondante.
+
+## En dehors de Tauri {#outside-tauri}
+
+L'écran accède au fichier de configuration, aux clés et au réseau par l'intermédiaire d'un `Host`.
+`tauriHost()` en est un, et `memoryHost()` garde tout en mémoire, pour une page web ou un test.
+Pour une application dans un autre environnement d'exécution, écrivez le vôtre.
+
+## Étapes suivantes {#next-steps}
+
+- [Utiliser l'écran de réglages](../using-the-screen/) explique l'écran aux utilisateurs de votre application.
+- [Utilisez l'IA gratuitement avec Gemini](../free-ai/) leur montre comment obtenir une clé qui ne coûte rien.
+- Le [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) contient le reste : où chaque chose est enregistrée, comment les requêtes sont envoyées, comment changer l'apparence de l'écran et comment piloter les réglages depuis le code.

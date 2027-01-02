@@ -1,0 +1,123 @@
+---
+title: שימוש במסך ההגדרות
+description: איך מוסיפים ספק, בוחרים מודל ומתקנים את מה שלא עובד, במסך ההגדרות של אפליקציה שמשתמשת ב-ai-sdk-catalog-settings.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+באפליקציה שיש בה המסך הזה, אתם בוחרים באיזה AI היא משתמשת.
+צריך לעשות שני דברים: להוסיף ספק, ואז לבחור מודל.
+
+המסכים בדף הזה הם תמונות להמחשה, ולכן אי אפשר ללחוץ בהם על שום דבר.
+ייתכן שבאפליקציה שלכם הצבעים יהיו אחרים.
+
+## הוספת ספק {#add-a-provider}
+
+ספק הוא המקום שממנו מגיע ה-AI: שירות כמו Google, OpenAI או Anthropic, או שרת משלכם.
+כדי להשתמש בשירות צריך מפתח API, שהוא מעין סיסמה ארוכה שהשירות נותן לכם.
+
+| שירות     | איפה משיגים מפתח                                                 |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+את המפתח של Google אפשר לקבל בחינם: ראו [השתמשו ב-AI בחינם עם Gemini](../free-ai/).
+מינוי ל-ChatGPT או ל-Claude לא כולל מפתח API.
+
+<SettingsScreen moment="empty">המסך כשפותחים אותו בפעם הראשונה.</SettingsScreen>
+
+<Steps>
+
+1. לחצו על <Label of="chooseProvider" /> ובחרו את השירות.
+   אם כבר יש לכם ספק, לחצו קודם על הכפתור + שליד הכותרת <Label of="providers" />.
+
+2. הדביקו את המפתח בשדה <Label of="apiKey" />.
+   שאר השדות מתמלאים לבד, ואפשר להשאיר אותם כמו שהם.
+
+3. לחצו על <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">אחרי הבחירה ב-Google והדבקת המפתח.</SettingsScreen>
+
+המפתח נשמר בצרור המפתחות (keychain) של המחשב שלכם.
+המסך לא מציג אותו שוב.
+
+## בחירת מודל {#choose-a-model}
+
+אחרי שמוסיפים ספק, מופיע החלק <Label of="roles" />, ובו שורה לכל דבר שהאפליקציה משתמשת בשבילו ב-AI.
+
+<SettingsScreen moment="no-model" role="ניתוח טקסטים ארוכים">
+  הספק נשמר. עכשיו תורו של המודל.
+</SettingsScreen>
+
+בחרו מודל בשורה <Label of="defaultRole" />.
+בלעדיו האפליקציה לא יכולה לעבוד.
+שורה שכתוב בה <Label of="unset" /> יכולה להישאר כך: המודל של השורה <Label of="defaultRole" /> יעשה גם את העבודה הזו.
+
+הבחירה נשמרת מיד, והאפליקציה קוראת למודל פעם אחת כדי לראות אם הוא עונה.
+אם לא מופיע שום דבר באדום, סיימתם.
+
+<SettingsScreen moment="ready" role="ניתוח טקסטים ארוכים">
+  האפליקציה מוכנה. ניתוח טקסטים ארוכים נעשה באותו מודל כמו כל השאר.
+</SettingsScreen>
+
+## כשהמודל לא עונה {#when-the-model-does-not-answer}
+
+הסיבה מופיעה באדום מתחת למודל, במילים של השירות עצמו.
+
+<SettingsScreen moment="wrong-key">Google לא קיבלה את המפתח.</SettingsScreen>
+
+- **המפתח שגוי**, כמו בתמונה כאן.
+  לחצו על שם הספק, הדביקו את המפתח שוב ולחצו על <Label of="save" />.
+- **הגעתם למגבלה**, ולרוב מופיע אז המספר 429.
+  חכו קצת, או בחרו מודל אחר.
+- **אי אפשר להתחבר לשרת.**
+  בדקו את החיבור לאינטרנט, ואם השרת שלכם, בדקו גם את הכתובת שלו ואם הוא פועל.
+
+## שינוי או מחיקה של ספק {#change-or-remove-a-provider}
+
+לחצו על שם הספק כדי לפתוח אותו.
+
+<SettingsScreen moment="open-provider">הספק, אחרי שפתחו אותו.</SettingsScreen>
+
+- כדי להחליף את המפתח, הדביקו את החדש ולחצו על <Label of="save" />.
+  הנקודות בשדה מסמנות שכבר שמור מפתח, והוא נשאר אם לא מקלידים כלום.
+- כדי למחוק את הספק, לחצו על <Label of="remove" />.
+  יחד איתו נמחקים המפתח שלו והבחירות במודלים שלו.
+  האפליקציה שואלת אתכם פעם אחת לפני שהיא עושה זאת.
+
+## שימוש בשרת משלכם {#use-a-server-of-your-own}
+
+גם שרת שתואם ל-API של OpenAI יכול להיות ספק, למשל [Ollama](https://ollama.com) במחשב שלכם.
+
+<Steps>
+
+1. לחצו על <Label of="chooseProvider" /> ובחרו ב-OpenAI.
+
+2. בשדה <Label of="name" /> כתבו שם שתזהו, למשל `ollama`.
+
+3. כתבו את הכתובת של השרת בשדה **Base URL**.
+   הכתובת של Ollama היא `http://localhost:11434/v1`.
+
+4. אם השרת לא מבקש מפתח, השאירו את השדה <Label of="apiKey" /> ריק, ולחצו על <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="own-server">מוסיפים את Ollama לצד Google.</SettingsScreen>
+
+עכשיו אפשר לבחור מהמודלים שיש בשרת.
+
+## למשתמשים מתקדמים: עריכת התצורה כ-JSON {#edit-the-config-as-json}
+
+<Label of="editAsJson" /> הוא מצב למשתמשים מתקדמים: הוא מתאים כשרוצים לכוון את הפרמטרים של מודל או להשתמש ב-API gateway בעל פורמט משלו.
+
+<SettingsScreen moment="json">אותן הגדרות, כ-JSON.</SettingsScreen>
+
+לחצו על <Label of="save" /> כדי לשמור את מה שכתבתם.
+אם התצורה צריכה מפתח שעוד לא הזנתם, הטופס חוזר ומבקש אותו.
+
+הקישור <Label of="configGuide" /> פותח את הדף על [קובץ התצורה](../../catalog/configuration/), ובו תצורות שאפשר להתחיל מהן.

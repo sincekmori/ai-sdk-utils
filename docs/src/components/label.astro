@@ -1,0 +1,20 @@
+---
+/**
+ * A word of the settings screen, as the screen has it in the page's language:
+ * the name of a field, a button or a heading.
+ */
+import { type Labels, labelsFor } from "ai-sdk-catalog-settings";
+
+import { defaultLocale } from "../locales.ts";
+
+interface Props {
+	of: keyof Labels;
+}
+const { of } = Astro.props;
+const { [of]: word } = labelsFor(Astro.currentLocale ?? defaultLocale);
+if (typeof word !== "string") {
+	throw new TypeError(`The settings screen has no word "${of}".`);
+}
+---
+
+<strong>{word}</strong>

@@ -7,6 +7,9 @@ on:
       - "docs/**"
       - "packages/catalog/schema.json"
       - "packages/catalog/examples/**"
+      # The settings screen in the pages is drawn from the packages' source.
+      - "packages/*/src/**"
+      - "packages/catalog-settings/styles.css"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/workflows/docs-deploy.yml"

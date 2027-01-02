@@ -1,0 +1,124 @@
+---
+title: بدء الاستخدام
+description: ما هي ai-sdk-catalog-settings، وكيف تضع شاشة الإعدادات التي تقدّمها في تطبيقك.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+تُعد `ai-sdk-catalog-settings` شاشة إعدادات جاهزة للتطبيقات التي تستخدم [`ai-sdk-catalog`](../../catalog/getting-started/).
+يضيف مستخدمو تطبيقك مزوّدي الذكاء الاصطناعي المتاحين لهم، ويختارون نموذجًا لكل مهمة يؤديها التطبيق.
+فلا يحتاج تطبيقك إلى حقول إدخال ولا إلى إدارة للمفاتيح خاصة به، ولا تذكر شيفرته اسم أي vendor.
+
+<SettingsScreen moment="ready" role="تحليل النصوص الطويلة">
+  شاشة الإعدادات في أحد التطبيقات: مزوّد واحد، ونموذج لكل مهمة يؤديها التطبيق.
+</SettingsScreen>
+
+وهي من جزأين يصدران معًا وبالإصدار نفسه.
+
+- تحتوي حزمة npm المسمّاة `ai-sdk-catalog-settings` على الشاشة، وهي مكوّن React، وعلى الحالة (state) التي وراءها.
+- أما حزمة Rust المسمّاة `tauri-plugin-ai-sdk-catalog` فهي إضافة Tauri تقرأ ملف تهيئة التطبيق وتكتبه، وتحفظ المفاتيح في سلسلة مفاتيح النظام (keychain).
+
+يُحفظ ما يضبطه المستخدم على شكل [تهيئة `ai-sdk-catalog`](../../catalog/configuration/) عادية.
+ولا يُكتب فيها أي مفتاح أبدًا: فالتهيئة تذكر اسم المفتاح فقط.
+
+## التثبيت {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+ثم ثبّت إضافة Tauri في جانب Rust من التطبيق.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## إعداد جانب Tauri {#set-up-the-tauri-side}
+
+سجّل الإضافة، واسمح بأوامرها في كل نافذة تقرأ التهيئة.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## عرض الشاشة {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "تحليل النصوص الطويلة", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("ar")} />;
+}
+```
+
+- يحدّد `roles` ما يستخدم التطبيق النماذج من أجله، إلى جانب الدور `default` الموجود في كل تطبيق.
+  ويمكن ترك الدور الذي له `required: false` بلا نموذج: فيخدمه عندئذٍ نموذج الدور الافتراضي.
+- يحتوي `labels` على نصوص الشاشة.
+  وتأخذ `labelsFor` رمز لغة، وتعرف لغات هذا الموقع التسع عشرة.
+- تأخذ الشاشة ألوانها من سمة shadcn/ui إن كانت للتطبيق سمة منها، فاتحة كانت أم داكنة.
+
+## استدعاء نموذج {#call-a-model}
+
+تطلب شيفرة التطبيق النموذج من الـ catalog حسب الدور.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+يبيّن `ready` ما إذا كان لكل دور يحتاج إليه التطبيق نموذج ومفتاحه.
+
+## خارج Tauri {#outside-tauri}
+
+تصل الشاشة إلى ملف التهيئة والمفاتيح والشبكة عبر `Host`.
+وتعطيك `tauriHost()` واحدًا منها، أما `memoryHost()` فتُبقي كل شيء في الذاكرة، وهذا مناسب لصفحة ويب أو لاختبار.
+والتطبيق الذي يعمل على runtime آخر يكتب واحدًا خاصًا به.
+
+## الخطوات التالية {#next-steps}
+
+- تشرح صفحة [استخدام شاشة الإعدادات](../using-the-screen/) الشاشة لمن يستخدمون تطبيقك.
+- وتبيّن لهم صفحة [استخدم الذكاء الاصطناعي مجانًا مع Gemini](../free-ai/) كيف يحصلون على مفتاح لا يكلّف شيئًا.
+- وفي ملف [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) بقية التفاصيل: أين تُحفظ الأشياء، وكيف تُرسل الطلبات، وكيف تغيّر مظهر الشاشة، وكيف تتحكّم في الإعدادات من الشيفرة.

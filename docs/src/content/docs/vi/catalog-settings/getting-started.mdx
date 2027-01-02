@@ -1,0 +1,124 @@
+---
+title: Bắt đầu
+description: ai-sdk-catalog-settings là gì và cách đưa màn hình cài đặt này vào ứng dụng.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` là màn hình cài đặt dựng sẵn cho các ứng dụng dùng [`ai-sdk-catalog`](../../catalog/getting-started/).
+Người dùng ứng dụng của bạn thêm các nhà cung cấp AI mà họ có và chọn mô hình cho từng việc mà ứng dụng làm.
+Ứng dụng của bạn không cần tự làm biểu mẫu hay tự quản lý khóa, và trong mã không nêu tên vendor nào.
+
+<SettingsScreen moment="ready" role="Phân tích văn bản dài">
+  Màn hình cài đặt của một ứng dụng: một nhà cung cấp và mô hình cho từng việc mà ứng dụng làm.
+</SettingsScreen>
+
+Thư viện gồm hai phần, được phát hành cùng nhau với cùng một phiên bản.
+
+- Gói npm `ai-sdk-catalog-settings` chứa màn hình, là một component React, và trạng thái (state) đằng sau nó.
+- Crate Rust `tauri-plugin-ai-sdk-catalog` là một plugin Tauri đọc và ghi tệp cấu hình của ứng dụng, đồng thời giữ các khóa trong chuỗi khóa của hệ thống.
+
+Những gì người dùng thiết lập được lưu thành một [cấu hình `ai-sdk-catalog`](../../catalog/configuration/) thông thường.
+Bản thân khóa không bao giờ được ghi vào đó: cấu hình chỉ nêu tên của khóa.
+
+## Cài đặt {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Sau đó, thêm plugin vào phần Rust của ứng dụng.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Thiết lập phần Tauri {#set-up-the-tauri-side}
+
+Đăng ký plugin và cho phép các lệnh của plugin trong mọi cửa sổ đọc cấu hình.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Hiển thị màn hình {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Phân tích văn bản dài", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("vi")} />;
+}
+```
+
+- `roles` cho biết ứng dụng dùng mô hình vào những việc gì, ngoài vai trò `default` mà ứng dụng nào cũng có.
+  Vai trò có `required: false` không bắt buộc phải có mô hình: khi đó mô hình của vai trò mặc định sẽ đảm nhận.
+- `labels` là các dòng chữ trên màn hình.
+  `labelsFor` nhận một thẻ ngôn ngữ và hỗ trợ 19 ngôn ngữ của trang web này.
+- Nếu ứng dụng có theme shadcn/ui, màn hình sẽ lấy màu từ theme đó, dù sáng hay tối.
+
+## Gọi một mô hình {#call-a-model}
+
+Mã của ứng dụng yêu cầu mô hình từ catalog theo vai trò.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` cho biết mọi vai trò mà ứng dụng cần đã có mô hình và khóa của mô hình đó hay chưa.
+
+## Khi không dùng Tauri {#outside-tauri}
+
+Màn hình truy cập tệp cấu hình, các khóa và mạng thông qua một `Host`.
+`tauriHost()` là một `Host` như vậy, còn `memoryHost()` giữ mọi thứ trong bộ nhớ, dành cho trang web hoặc kiểm thử.
+Ứng dụng chạy trên runtime khác thì tự viết `Host` của mình.
+
+## Các bước tiếp theo {#next-steps}
+
+- [Cách dùng màn hình cài đặt](../using-the-screen/) giải thích màn hình này cho người dùng ứng dụng của bạn.
+- [Dùng AI miễn phí với Gemini](../free-ai/) chỉ cho họ cách lấy một khóa không tốn tiền.
+- Phần còn lại có trong [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme): mọi thứ được lưu ở đâu, yêu cầu được gửi như thế nào, cách đổi giao diện màn hình và cách điều khiển cài đặt từ mã.

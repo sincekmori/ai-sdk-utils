@@ -1,0 +1,78 @@
+---
+title: השתמשו ב-AI בחינם עם Gemini
+description: ל-Gemini של Google יש מסלול חינמי. משיגים מפתח עם חשבון Google, מדביקים אותו באפליקציה, וה-AI שלה עובד.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+עוד אין לכם מפתח API? התחילו עם Gemini, ה-AI של Google.
+יש לו מסלול חינמי: כל מה שצריך הוא חשבון Google, ולא מזינים שום פרטי תשלום.
+משיגים מפתח, מדביקים אותו באפליקציה, וה-AI לרשותכם.
+
+## משיגים מפתח {#get-a-key}
+
+:::note
+השלבים והתמונות האלה מציגים את Google AI Studio כפי שהיה ב-<CaptureDate />.
+Google עשויה לשנות את המסכים, את השלבים וגם את תנאי המסלול החינמי.
+:::
+
+<Steps>
+
+1. פתחו את [דף מפתחות ה-API של Google AI Studio](https://aistudio.google.com/api-keys) והיכנסו עם חשבון Google שלכם.
+
+2. בפעם הראשונה מופיע חלון שמקבל את פניכם ב-AI Studio.
+
+   ![החלון "Welcome to AI Studio". התיבה הראשונה מתחת ל-"Agreements" מסומנת, והכפתור "Continue" נמצא למטה מימין.](../../../../assets/aistudio/en/welcome.png)
+
+   אם אתם מסכימים, סמנו את התיבה הראשונה מתחת ל-"Agreements" ולחצו על "Continue".
+   התיבה השנייה היא לקבלת מיילים מ-Google, ואפשר להשאיר אותה ריקה.
+
+3. חכו רגע, וברשימה יופיע מפתח שנוצר בשבילכם.
+
+   ![הדף "API Keys". ברשימה יש שורה בשם Default Gemini API Key, ומימינה כפתור העתקה. הכפתור "Create API key" נמצא למעלה מימין.](../../../../assets/aistudio/en/api-keys.png)
+
+   ודאו שמתחת ל-"Billing Tier" כתוב "Free tier", ולחצו על כפתור ההעתקה שמימין.
+   זהו, המפתח שלכם הועתק.
+   אם הרשימה ריקה, צרו מפתח עם הכפתור "Create API key" שלמעלה מימין.
+
+</Steps>
+
+התייחסו למפתח כמו לסיסמה, ואל תראו אותו לאף אחד.
+
+## מדביקים את המפתח באפליקציה {#paste-it-into-the-app}
+
+<Steps>
+
+1. פתחו את ההגדרות של האפליקציה, לחצו על <Label of="chooseProvider" /> ובחרו ב-Google.
+
+2. הדביקו את המפתח בשדה <Label of="apiKey" /> ולחצו על <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">אחרי הבחירה ב-Google והדבקת המפתח.</SettingsScreen>
+
+3. בשורה <Label of="defaultRole" /> בחרו ב-`gemini-flash-latest`.
+   זה תמיד המודל החדש ביותר מבין מודלי Flash המהירים.
+
+   <SettingsScreen moment="ready">זה הכול. ה-AI של האפליקציה עובד עכשיו.</SettingsScreen>
+
+</Steps>
+
+אם מופיע משהו באדום, ראו [כשהמודל לא עונה](../using-the-screen/#when-the-model-does-not-answer).
+
+## כדאי לדעת {#good-to-know}
+
+- **לא כל המודלים חינמיים.**
+  מודלי Flash חינמיים, והגדולים יותר, כמו Pro, לא.
+  ב[מחירון של Google](https://aistudio.google.com/docs/pricing) אפשר לראות מה חינמי ומה לא.
+- **יש מגבלה על כמות השימוש.**
+  כשמגיעים אליה, האפליקציה מציגה שגיאה עם המספר 429.
+  חכו קצת: הספירה היומית מתחילה מחדש בחצות לפי שעון החוף המערבי של ארצות הברית.
+  ב-AI Studio אפשר לראות את [המגבלות שלכם](https://aistudio.google.com/rate-limit).
+- **אל תשלחו שום דבר סודי.**
+  במסלול החינמי, Google עשויה להשתמש במה שאתם שולחים ובתשובות שחוזרות כדי לשפר את המוצרים שלה, וייתכן שאנשים יקראו אותם.
+  אל תשלחו שמות, חוזים או סיסמאות, או השתמשו במפתח בתשלום.
+  באזור הכלכלי האירופי, בשווייץ ובבריטניה חלים כללים אחרים: ראו [התנאים של Google](https://aistudio.google.com/docs/terms).
+- **לא כולם יכולים להשתמש בו.**
+  צריך להיות בני 18 ומעלה, ולהיות ב[מדינה שבה Gemini API זמין](https://aistudio.google.com/docs/available-regions).

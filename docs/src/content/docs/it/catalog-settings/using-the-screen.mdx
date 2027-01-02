@@ -1,0 +1,123 @@
+---
+title: Come usare la schermata delle impostazioni
+description: Come aggiungere un provider, scegliere un modello e sistemare ciò che non funziona, nella schermata delle impostazioni di un'app che usa ai-sdk-catalog-settings.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+In un'app con questa schermata, l'IA da usare la scegli tu.
+Le cose da fare sono due: aggiungere un provider e poi scegliere un modello.
+
+Le schermate in questa pagina sono solo illustrazioni: non c'è nulla da premere.
+Nella tua app i colori possono essere diversi.
+
+## Aggiungi un provider {#add-a-provider}
+
+Un provider è la fonte da cui arriva l'IA: un servizio come Google, OpenAI o Anthropic, oppure un tuo server.
+Per usare un servizio ti serve una chiave API, una specie di lunga password che ti dà il servizio stesso.
+
+| Servizio  | Dove ottenere una chiave                                         |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Quella di Google si può avere gratis: vedi [Usa l'IA gratis con Gemini](../free-ai/).
+Un abbonamento a ChatGPT o a Claude non include una chiave API.
+
+<SettingsScreen moment="empty">La schermata quando viene aperta per la prima volta.</SettingsScreen>
+
+<Steps>
+
+1. Premi <Label of="chooseProvider" /> e scegli il servizio.
+   Se hai già un provider, premi prima il pulsante + accanto a <Label of="providers" />.
+
+2. Incolla la tua chiave in <Label of="apiKey" />.
+   Gli altri campi sono già compilati e possono restare così.
+
+3. Premi <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Google è stato scelto e la sua chiave è stata incollata.</SettingsScreen>
+
+La chiave viene conservata nel portachiavi del tuo computer.
+Da quel momento la schermata non la mostra più.
+
+## Scegli un modello {#choose-a-model}
+
+Una volta aggiunto un provider, compare <Label of="roles" />, con una riga per ogni cosa per cui l'app usa l'IA.
+
+<SettingsScreen moment="no-model" role="Analisi di testi lunghi">
+  Il provider è salvato. Ora tocca al modello.
+</SettingsScreen>
+
+Scegli un modello in <Label of="defaultRole" />.
+L'app non può farne a meno.
+Una riga che dice <Label of="unset" /> può restare così: il modello di <Label of="defaultRole" /> svolge anche quel compito.
+
+La scelta viene salvata subito, e l'app chiama il modello una sola volta per vedere se risponde.
+Se non compare nulla in rosso, hai finito.
+
+<SettingsScreen moment="ready" role="Analisi di testi lunghi">
+  L'app è pronta. "Analisi di testi lunghi" usa lo stesso modello di tutto il resto.
+</SettingsScreen>
+
+## Quando il modello non risponde {#when-the-model-does-not-answer}
+
+Il motivo compare in rosso sotto il modello, così come lo riporta il servizio.
+
+<SettingsScreen moment="wrong-key">Google non ha accettato la chiave.</SettingsScreen>
+
+- **La chiave è sbagliata**, come qui.
+  Premi il nome del provider, incolla di nuovo la chiave e premi <Label of="save" />.
+- **Hai raggiunto il limite**, spesso con il numero 429.
+  Aspetta un po' o scegli un altro modello.
+- **Il server non è raggiungibile.**
+  Controlla la connessione e, se il server è tuo, controlla anche che sia in funzione e che l'indirizzo sia giusto.
+
+## Modifica o elimina un provider {#change-or-remove-a-provider}
+
+Premi il nome del provider per aprirlo.
+
+<SettingsScreen moment="open-provider">Il provider, aperto.</SettingsScreen>
+
+- Per cambiare la chiave, incolla quella nuova e premi <Label of="save" />.
+  I puntini nel campo indicano la chiave già salvata, che resta se non scrivi nulla.
+- Per eliminare il provider, premi <Label of="remove" />.
+  Spariscono anche la sua chiave e le scelte che riguardano i suoi modelli.
+  Prima di farlo, l'app ti chiede conferma una volta.
+
+## Usa un tuo server {#use-a-server-of-your-own}
+
+Anche un server che parla l'API di OpenAI può essere un provider, come [Ollama](https://ollama.com) sul tuo computer.
+
+<Steps>
+
+1. Premi <Label of="chooseProvider" /> e scegli OpenAI.
+
+2. Scrivi in <Label of="name" /> un nome con cui riconoscerlo, come `ollama`.
+
+3. Scrivi l'indirizzo del server in **Base URL**.
+   Quello di Ollama è `http://localhost:11434/v1`.
+
+4. Lascia <Label of="apiKey" /> vuoto se il server non chiede una chiave e premi <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Si sta aggiungendo Ollama, oltre a Google.</SettingsScreen>
+
+Poi puoi scegliere tra i modelli del server.
+
+## Per utenti esperti: modifica la configurazione come JSON {#edit-the-config-as-json}
+
+<Label of="editAsJson" /> è una modalità per utenti esperti: serve a regolare i parametri di un modello o a usare un gateway API con un formato proprio.
+
+<SettingsScreen moment="json">Le stesse impostazioni, come JSON.</SettingsScreen>
+
+Premi <Label of="save" /> per salvare ciò che hai scritto.
+Se alla configurazione serve una chiave che non hai ancora inserito, ricompare il modulo e te la chiede.
+
+Il link <Label of="configGuide" /> apre la pagina sul [file di configurazione](../../catalog/configuration/), con configurazioni da cui partire.

@@ -1,0 +1,124 @@
+---
+title: 開始使用
+description: ai-sdk-catalog-settings 是什麼，以及如何把它的設定畫面放進應用程式。
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` 是現成的設定畫面，供使用 [`ai-sdk-catalog`](../../catalog/getting-started/) 的應用程式採用。
+應用程式的使用者新增自己擁有的 AI 供應商，並為應用程式的每項用途選擇模型。
+應用程式不必自己製作表單或管理金鑰，程式碼中也不會出現任何廠商的名稱。
+
+<SettingsScreen moment="ready" role="長文分析">
+  某個應用程式的設定畫面：有一個供應商，每項用途都選好了模型。
+</SettingsScreen>
+
+它由兩個部分組成，一律以相同的版本號碼一起發布。
+
+- npm 套件 `ai-sdk-catalog-settings` 包含畫面（一個 React 元件）及其背後的狀態。
+- Rust crate `tauri-plugin-ai-sdk-catalog` 是 Tauri 外掛程式，負責讀寫應用程式的設定檔，並將金鑰保存在系統的鑰匙圈中。
+
+使用者所做的設定會儲存成一份普通的 [`ai-sdk-catalog` 設定](../../catalog/configuration/)。
+金鑰本身絕不會寫入設定：設定中只有金鑰的名稱。
+
+## 安裝 {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+接著在應用程式的 Rust 端加入外掛程式。
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## 設定 Tauri 端 {#set-up-the-tauri-side}
+
+註冊外掛程式，並在每個需要讀取設定的視窗中允許它的命令。
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## 顯示畫面 {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "長文分析", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("zh-Hant")} />;
+}
+```
+
+- `roles` 說明除了每個應用程式都有的角色 `default` 之外，應用程式還將模型用於哪些用途。
+  `required: false` 的角色可以不選模型，這時會使用預設角色的模型。
+- `labels` 是畫面上的文字。
+  `labelsFor` 接受一個語言標籤，支援本網站的全部 19 種語言。
+- 如果應用程式有 shadcn/ui 佈景主題，畫面就會採用它的顏色，淺色與深色模式皆然。
+
+## 呼叫模型 {#call-a-model}
+
+應用程式的程式碼依角色請求模型。
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` 表示應用程式所需的每個角色是否都有了模型及其金鑰。
+
+## 在 Tauri 之外使用 {#outside-tauri}
+
+畫面透過 `Host` 存取設定檔、金鑰與網路。
+`tauriHost()` 就是其中之一，而 `memoryHost()` 會把一切保存在記憶體中，適合網頁或測試。
+使用其他執行環境的應用程式可以撰寫自己的 `Host`。
+
+## 後續步驟 {#next-steps}
+
+- [使用設定畫面](../using-the-screen/)向應用程式的使用者說明這個畫面。
+- [透過 Gemini 免費使用 AI](../free-ai/) 告訴他們如何取得不花錢的金鑰。
+- 其餘內容請參閱 [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme)：各項內容儲存在哪裡、請求如何傳送、如何變更畫面的外觀，以及如何透過程式碼操作設定。

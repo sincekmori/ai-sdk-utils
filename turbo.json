@@ -1,10 +1,17 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalDependencies": ["packages/catalog/schema.json", "packages/catalog/examples/*.json"],
   "tasks": {
-    "typecheck": {},
-    "test": {},
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "typecheck": {
+      "dependsOn": ["transit"]
+    },
+    "test": {
+      "dependsOn": ["transit"]
+    },
     "build": {
+      "dependsOn": ["transit"],
       "outputs": ["dist/**"]
     }
   }

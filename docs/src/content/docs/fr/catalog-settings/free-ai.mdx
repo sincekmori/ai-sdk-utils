@@ -1,0 +1,78 @@
+---
+title: Utilisez l'IA gratuitement avec Gemini
+description: Gemini, l'IA de Google, a un niveau gratuit. Obtenez une clé avec votre compte Google, collez-la dans l'application, et son IA fonctionne.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Pas encore de clé d'API ? Commencez par Gemini, l'IA de Google.
+Elle a un niveau gratuit : il vous suffit d'un compte Google, sans indiquer de moyen de paiement.
+Obtenez une clé, collez-la dans l'application, et l'IA est à vous.
+
+## Obtenir une clé {#get-a-key}
+
+:::note
+Ces étapes et ces images montrent Google AI Studio tel qu'il était le <CaptureDate />.
+Google peut modifier ses écrans, les étapes et les conditions du niveau gratuit.
+:::
+
+<Steps>
+
+1. Ouvrez la [page des clés d'API de Google AI Studio](https://aistudio.google.com/api-keys) et connectez-vous avec votre compte Google.
+
+2. La première fois, AI Studio vous souhaite la bienvenue.
+
+   ![La fenêtre « Bienvenue dans AI Studio ». La première case sous « Accords » est cochée, et le bouton « Continuer » se trouve en bas à droite.](../../../../assets/aistudio/fr/welcome.png)
+
+   Si vous êtes d'accord, cochez la première case sous « Accords » et cliquez sur « Continuer ».
+   La seconde concerne les e-mails de Google et peut rester vide.
+
+3. Patientez un instant : une clé créée pour vous apparaît dans la liste.
+
+   ![La page « Clés API ». La liste contient une ligne nommée Default Gemini API Key, avec un bouton de copie à sa droite. Le bouton « Créer une clé API » se trouve en haut à droite.](../../../../assets/aistudio/fr/api-keys.png)
+
+   Vérifiez que « Niveau de facturation » indique « Niveau sans frais », puis cliquez sur le bouton de copie à droite.
+   Votre clé est maintenant copiée.
+   Si la liste est vide, créez une clé avec « Créer une clé API », en haut à droite.
+
+</Steps>
+
+Traitez la clé comme un mot de passe et ne la montrez à personne.
+
+## La coller dans l'application {#paste-it-into-the-app}
+
+<Steps>
+
+1. Ouvrez les réglages de l'application, cliquez sur <Label of="chooseProvider" /> et choisissez Google.
+
+2. Collez la clé dans <Label of="apiKey" /> et cliquez sur <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">Google est choisi et la clé est collée.</SettingsScreen>
+
+3. À la ligne <Label of="defaultRole" />, choisissez `gemini-flash-latest`.
+   C'est toujours le plus récent des modèles Flash, ceux qui sont rapides.
+
+   <SettingsScreen moment="ready">C'est tout. L'IA de l'application fonctionne maintenant.</SettingsScreen>
+
+</Steps>
+
+Si quelque chose apparaît en rouge, consultez [Quand le modèle ne répond pas](../using-the-screen/#when-the-model-does-not-answer).
+
+## Bon à savoir {#good-to-know}
+
+- **Tous les modèles ne sont pas gratuits.**
+  Les modèles Flash le sont ; les plus grands, comme Pro, ne le sont pas.
+  Les [tarifs de Google](https://aistudio.google.com/docs/pricing) précisent lesquels sont gratuits.
+- **L'utilisation est limitée.**
+  Quand vous atteignez la limite, l'application affiche une erreur avec le nombre 429.
+  Attendez un peu : le compteur du jour repart de zéro à minuit, heure du Pacifique.
+  AI Studio affiche [vos propres limites](https://aistudio.google.com/rate-limit).
+- **N'envoyez rien de confidentiel.**
+  Au niveau gratuit, Google peut utiliser ce que vous envoyez et ce que vous recevez pour améliorer ses produits, et des personnes peuvent le lire.
+  N'y mettez ni noms, ni contrats, ni mots de passe, ou utilisez une clé payante.
+  D'autres règles s'appliquent dans l'Espace économique européen, en Suisse et au Royaume-Uni : consultez les [conditions de Google](https://aistudio.google.com/docs/terms).
+- **Tout le monde ne peut pas en profiter.**
+  Vous devez avoir 18 ans ou plus et vous trouver dans [un pays où l'API Gemini est disponible](https://aistudio.google.com/docs/available-regions).

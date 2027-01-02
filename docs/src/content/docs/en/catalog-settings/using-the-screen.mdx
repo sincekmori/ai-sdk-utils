@@ -1,0 +1,123 @@
+---
+title: Using the settings screen
+description: How to add a provider, choose a model, and put right what does not work, on the settings screen of an app that uses ai-sdk-catalog-settings.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+An app with this screen lets you choose the AI it uses.
+There are two things to do: add a provider, then choose a model.
+
+The screens on this page are pictures, so nothing in them can be pressed.
+Your app may show them in colours of its own.
+
+## Add a provider
+
+A provider is where the AI comes from: a service such as Google, OpenAI or Anthropic, or a server of your own.
+To use a service you need an API key, a long password that the service gives you.
+
+| Service   | Where to get a key                                               |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Google's can be had for nothing: see [Use AI for free with Gemini](../free-ai/).
+A subscription to ChatGPT or Claude does not include an API key.
+
+<SettingsScreen moment="empty">The screen when it is opened for the first time.</SettingsScreen>
+
+<Steps>
+
+1. Press <Label of="chooseProvider" /> and choose the service.
+   If you have a provider already, press the + button beside <Label of="providers" /> first.
+
+2. Paste your key into <Label of="apiKey" />.
+   The other fields are filled in for you, and can stay as they are.
+
+3. Press <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Google was chosen, and its key pasted.</SettingsScreen>
+
+The key is kept in your computer's keychain.
+The screen does not show it again.
+
+## Choose a model
+
+Once there is a provider, <Label of="roles" /> appears, with a line for each thing the app uses AI for.
+
+<SettingsScreen moment="no-model" role="Long analysis">
+  The provider is saved. The model comes next.
+</SettingsScreen>
+
+Choose a model in <Label of="defaultRole" />.
+The app cannot do without this one.
+A line that says <Label of="unset" /> can stay that way: the model of <Label of="defaultRole" /> then does that work too.
+
+The choice is saved at once, and the app calls the model a single time to see whether it answers.
+If nothing appears in red, you are done.
+
+<SettingsScreen moment="ready" role="Long analysis">
+  The app is ready. Long analysis uses the same model as everything else.
+</SettingsScreen>
+
+## When the model does not answer
+
+The reason is shown in red under the model, in the service's own words.
+
+<SettingsScreen moment="wrong-key">Google did not take the key.</SettingsScreen>
+
+- **The key is wrong**, as here.
+  Press the provider's name, paste the key again and press <Label of="save" />.
+- **The limit is reached**, often with the number 429.
+  Wait a while, or choose another model.
+- **The server cannot be reached.**
+  Check your connection, and for a server of your own, its address and whether it is running.
+
+## Change or remove a provider
+
+Press the provider's name to open it.
+
+<SettingsScreen moment="open-provider">The provider, opened.</SettingsScreen>
+
+- To change the key, paste the new one and press <Label of="save" />.
+  Dots in the field stand for the key that is there, which stays if you type nothing.
+- To remove the provider, press <Label of="remove" />.
+  Its key goes too, and so do the choices of its models.
+  The app asks you once before it does this.
+
+## Use a server of your own
+
+A server that speaks OpenAI's API can be a provider too, such as [Ollama](https://ollama.com) on your own computer.
+
+<Steps>
+
+1. Press <Label of="chooseProvider" /> and choose OpenAI.
+
+2. Write a name you will know it by into <Label of="name" />, such as `ollama`.
+
+3. Write the server's address into **Base URL**.
+   Ollama's is `http://localhost:11434/v1`.
+
+4. Leave <Label of="apiKey" /> empty if the server asks for no key, and press <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Ollama is being added beside Google.</SettingsScreen>
+
+The models the server has can then be chosen.
+
+## Advanced: edit the config as JSON {#edit-the-config-as-json}
+
+<Label of="editAsJson" /> is a mode for advanced users: use it to tune a model's parameters or to go through a custom API gateway.
+
+<SettingsScreen moment="json">The same settings, as JSON.</SettingsScreen>
+
+Press <Label of="save" /> to keep what you wrote.
+If the config needs a key you have not entered yet, the form comes back and asks for it.
+
+<Label of="configGuide" /> opens the page on the [configuration file](../../catalog/configuration/), with configs to start from.

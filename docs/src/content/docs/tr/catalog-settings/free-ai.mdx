@@ -1,0 +1,78 @@
+---
+title: Gemini ile yapay zekayı ücretsiz kullanın
+description: Google’ın yapay zekası Gemini’nin ücretsiz bir planı var. Google hesabınızla bir anahtar alın, uygulamaya yapıştırın ve yapay zekası çalışsın.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Henüz API anahtarınız yok mu? Google’ın yapay zekası Gemini ile başlayın.
+Ücretsiz bir planı var: tek gereken bir Google hesabı, ödeme bilgisi girmezsiniz.
+Bir anahtar alın, uygulamaya yapıştırın ve yapay zekayı kullanmaya başlayın.
+
+## Bir anahtar alın {#get-a-key}
+
+:::note
+Bu adımlar ve resimler, Google AI Studio’nun <CaptureDate /> tarihindeki halini gösterir.
+Google ekranları, adımları ve ücretsiz planın koşullarını değiştirebilir.
+:::
+
+<Steps>
+
+1. [Google AI Studio’nun API anahtarları sayfasını](https://aistudio.google.com/api-keys) açın ve Google hesabınızla oturum açın.
+
+2. İlk seferinde AI Studio’nun karşılama penceresi açılır.
+
+   ![“Welcome to AI Studio” penceresi. “Agreements” başlığının altındaki ilk kutu işaretli, “Continue” düğmesi sağ altta.](../../../../assets/aistudio/en/welcome.png)
+
+   Kabul ediyorsanız “Agreements” başlığının altındaki ilk kutuyu işaretleyin ve “Continue” düğmesine basın.
+   İkinci kutu Google’dan gelecek e-postalar içindir, boş kalabilir.
+
+3. Biraz bekleyin; sizin için oluşturulan bir anahtar listede görünür.
+
+   ![“API Keys” sayfası. Listede Default Gemini API Key adlı bir satır, sağında da bir kopyalama düğmesi var. “Create API key” düğmesi sağ üstte.](../../../../assets/aistudio/en/api-keys.png)
+
+   “Billing Tier” sütununda “Free tier” yazdığını kontrol edin ve sağdaki kopyalama düğmesine basın.
+   Anahtarınız kopyalandı.
+   Liste boşsa sağ üstteki “Create API key” düğmesiyle bir anahtar oluşturun.
+
+</Steps>
+
+Anahtarınızı parolanız gibi koruyun ve kimseye göstermeyin.
+
+## Uygulamaya yapıştırın {#paste-it-into-the-app}
+
+<Steps>
+
+1. Uygulamanın ayarlarını açın, <Label of="chooseProvider" /> alanına basın ve Google’ı seçin.
+
+2. Anahtarı <Label of="apiKey" /> alanına yapıştırın ve <Label of="save" /> düğmesine basın.
+
+   <SettingsScreen moment="new-provider">Google seçildi ve anahtar yapıştırıldı.</SettingsScreen>
+
+3. <Label of="defaultRole" /> satırında `gemini-flash-latest` modelini seçin.
+   Bu, hızlı Flash modellerinin her zaman en yenisidir.
+
+   <SettingsScreen moment="ready">Hepsi bu kadar. Uygulamanın yapay zekası artık çalışıyor.</SettingsScreen>
+
+</Steps>
+
+Kırmızı bir yazı çıkarsa [Model yanıt vermediğinde](../using-the-screen/#when-the-model-does-not-answer) bölümüne bakın.
+
+## Bilmenizde yarar var {#good-to-know}
+
+- **Her model ücretsiz değildir.**
+  Flash modelleri ücretsizdir; Pro gibi daha büyük modeller değildir.
+  Hangilerinin ücretsiz olduğunu [Google’ın fiyat listesinde](https://aistudio.google.com/docs/pricing) görebilirsiniz.
+- **Kullanımın bir sınırı vardır.**
+  Bu sınıra ulaştığınızda uygulama, içinde 429 sayısı geçen bir hata gösterir.
+  Biraz bekleyin: günlük sayaç, Pasifik saatiyle gece yarısı sıfırlanır.
+  [Kendi sınırlarınızı](https://aistudio.google.com/rate-limit) AI Studio’da görebilirsiniz.
+- **Gizli hiçbir şey göndermeyin.**
+  Ücretsiz planda Google, gönderdiklerinizi ve gelen yanıtları ürünlerini geliştirmek için kullanabilir ve bunları insanlar okuyabilir.
+  İsim, sözleşme ve parola göndermeyin ya da ücretli bir anahtar kullanın.
+  Avrupa Ekonomik Alanı, İsviçre ve Birleşik Krallık’ta başka kurallar geçerlidir: [Google’ın şartlarına](https://aistudio.google.com/docs/terms) bakın.
+- **Herkes kullanamaz.**
+  En az 18 yaşında olmanız ve [Gemini API’nin sunulduğu bir ülkede](https://aistudio.google.com/docs/available-regions) bulunmanız gerekir.

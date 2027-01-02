@@ -1,0 +1,130 @@
+---
+title: 설정 화면 사용법
+description: ai-sdk-catalog-settings를 사용하는 앱의 설정 화면에서 제공업체를 추가하고, 모델을 선택하고, 잘되지 않을 때 해결하는 방법을 안내합니다.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+이 화면이 있는 앱에서는 사용할 AI를 직접 고를 수 있습니다.
+할 일은 두 가지입니다.
+제공업체를 추가하고, 모델을 선택하면 됩니다.
+
+이 페이지에 나오는 화면은 그림이므로 눌러도 동작하지 않습니다.
+색상은 사용하는 앱에 따라 다를 수 있습니다.
+
+## 제공업체 추가하기 {#add-a-provider}
+
+제공업체는 AI를 제공하는 곳입니다.
+Google, OpenAI, Anthropic 같은 서비스일 수도 있고, 직접 운영하는 서버일 수도 있습니다.
+서비스를 사용하려면 API 키가 필요합니다.
+API 키는 서비스에서 발급해 주는 긴 비밀번호 같은 것입니다.
+
+| 서비스    | 키를 받는 곳                                                     |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Google의 키는 무료로 받을 수 있습니다.
+[Gemini로 AI를 무료로 사용하기](../free-ai/)를 참고하세요.
+ChatGPT나 Claude를 구독하고 있어도 API 키는 따로 받아야 합니다.
+
+<SettingsScreen moment="empty">처음 열었을 때의 화면입니다.</SettingsScreen>
+
+<Steps>
+
+1. <Label of="chooseProvider" />을 누르고 사용할 서비스를 고릅니다.
+   이미 추가한 제공업체가 있으면 먼저 <Label of="providers" /> 옆의 + 버튼을 누릅니다.
+
+2. <Label of="apiKey" />에 키를 붙여 넣습니다.
+   나머지 칸은 미리 채워져 있으니 그대로 두어도 됩니다.
+
+3. <Label of="save" />을 누릅니다.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Google을 고르고 키를 붙여 넣은 모습입니다.</SettingsScreen>
+
+키는 사용 중인 컴퓨터의 키체인에 보관됩니다.
+화면에 키가 다시 표시되지는 않습니다.
+
+## 모델 선택하기 {#choose-a-model}
+
+제공업체가 생기면 <Label of="roles" />이 나타나고, 앱이 AI로 하는 일이 한 줄에 하나씩 표시됩니다.
+
+<SettingsScreen moment="no-model" role="긴 글 분석">
+  제공업체를 저장했습니다. 다음은 모델을 고를 차례입니다.
+</SettingsScreen>
+
+<Label of="defaultRole" />에서 모델을 선택합니다.
+이 항목만은 꼭 선택해야 합니다.
+<Label of="unset" />이라고 표시된 줄은 그대로 두어도 됩니다.
+그 일에도 <Label of="defaultRole" />에서 고른 모델이 쓰입니다.
+
+선택한 내용은 바로 저장되고, 앱은 모델이 응답하는지 확인하려고 모델을 한 번 호출합니다.
+빨간색 글자가 나오지 않으면 끝난 것입니다.
+
+<SettingsScreen moment="ready" role="긴 글 분석">
+  앱을 사용할 준비가 되었습니다. 긴 글 분석에도 같은 모델이 쓰입니다.
+</SettingsScreen>
+
+## 모델이 응답하지 않을 때 {#when-the-model-does-not-answer}
+
+모델 아래에 이유가 빨간색 글자로 나타납니다.
+서비스가 보낸 문구를 그대로 보여 줍니다.
+
+<SettingsScreen moment="wrong-key">Google이 키를 받아들이지 않은 모습입니다.</SettingsScreen>
+
+- **키가 잘못되었습니다**(위 그림의 경우).
+  제공업체 이름을 누르고 키를 다시 붙여 넣은 다음 <Label of="save" />을 누릅니다.
+- **한도에 도달했습니다**(흔히 숫자 429가 함께 나옵니다).
+  잠시 기다리거나 다른 모델을 선택합니다.
+- **서버에 연결할 수 없습니다.**
+  인터넷 연결을 확인합니다.
+  직접 운영하는 서버라면 주소가 맞는지, 서버가 켜져 있는지도 확인합니다.
+
+## 제공업체 변경 또는 삭제하기 {#change-or-remove-a-provider}
+
+제공업체 이름을 누르면 내용이 열립니다.
+
+<SettingsScreen moment="open-provider">제공업체를 연 모습입니다.</SettingsScreen>
+
+- 키를 바꾸려면 새 키를 붙여 넣고 <Label of="save" />을 누릅니다.
+  칸에 보이는 점은 이미 저장된 키가 있다는 뜻이며, 아무것도 입력하지 않으면 그 키가 그대로 유지됩니다.
+- 제공업체를 삭제하려면 <Label of="remove" />를 누릅니다.
+  키도 함께 삭제되고, 그 제공업체의 모델을 선택해 둔 것도 해제됩니다.
+  삭제하기 전에 앱이 한 번 확인합니다.
+
+## 직접 운영하는 서버 사용하기 {#use-a-server-of-your-own}
+
+내 컴퓨터에서 실행하는 [Ollama](https://ollama.com)처럼 OpenAI의 API로 통신하는 서버도 제공업체로 추가할 수 있습니다.
+
+<Steps>
+
+1. <Label of="chooseProvider" />을 누르고 OpenAI를 고릅니다.
+
+2. <Label of="name" />에 `ollama`처럼 알아보기 쉬운 이름을 적습니다.
+
+3. **Base URL**에 서버 주소를 적습니다.
+   Ollama의 주소는 `http://localhost:11434/v1`입니다.
+
+4. 서버에 키가 필요 없으면 <Label of="apiKey" />는 비워 두고 <Label of="save" />을 누릅니다.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Google에 더해 Ollama를 추가하는 모습입니다.</SettingsScreen>
+
+이제 그 서버에 있는 모델을 선택할 수 있습니다.
+
+## 고급 사용자용: 설정을 JSON으로 편집하기 {#edit-the-config-as-json}
+
+<Label of="editAsJson" />은 고급 사용자를 위한 모드로, 모델의 파라미터를 조정하거나 자체 규격의 API 게이트웨이를 사용할 때 씁니다.
+
+<SettingsScreen moment="json">같은 설정을 JSON으로 표시한 모습입니다.</SettingsScreen>
+
+작성한 내용을 저장하려면 <Label of="save" />을 누릅니다.
+설정에 아직 입력하지 않은 키가 필요하면 원래 화면으로 돌아가 키를 입력하라고 안내합니다.
+
+<Label of="configGuide" />를 누르면 [설정 파일](../../catalog/configuration/)을 설명하는 페이지가 열리며, 바로 가져다 쓸 수 있는 예시가 있습니다.

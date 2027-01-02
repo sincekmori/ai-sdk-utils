@@ -1,0 +1,124 @@
+---
+title: Начало работы
+description: Что такое ai-sdk-catalog-settings и как встроить его экран настроек в приложение.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` — это готовый экран настроек для приложений, которые используют [`ai-sdk-catalog`](../../catalog/getting-started/).
+Пользователи вашего приложения добавляют своих провайдеров ИИ и выбирают модель для каждой задачи приложения.
+Приложению не нужны ни собственная форма, ни работа с ключами, а в его коде не назван ни один вендор.
+
+<SettingsScreen moment="ready" role="Анализ длинных текстов">
+  Экран настроек приложения: один провайдер и модель для каждой задачи.
+</SettingsScreen>
+
+Он состоит из двух частей, которые выпускаются вместе под одной версией.
+
+- npm-пакет `ai-sdk-catalog-settings` содержит экран, то есть компонент React, и состояние, на котором он работает.
+- Крейт Rust `tauri-plugin-ai-sdk-catalog` — это плагин Tauri, который читает и записывает файл конфигурации приложения и хранит ключи в системной связке ключей.
+
+Всё, что настроил пользователь, сохраняется как обычная [конфигурация `ai-sdk-catalog`](../../catalog/configuration/).
+Сам ключ в неё никогда не попадает: в конфигурации указано только его имя.
+
+## Установка {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Затем добавьте плагин в Rust-часть приложения.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Подготовьте Tauri {#set-up-the-tauri-side}
+
+Зарегистрируйте плагин и разрешите его команды в каждом окне, которое читает конфигурацию.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Покажите экран {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Анализ длинных текстов", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("ru")} />;
+}
+```
+
+- `roles` сообщает, для чего приложение использует модели, помимо роли `default`, которая есть в каждом приложении.
+  Роль с `required: false` можно оставить без модели: тогда её обслуживает модель роли по умолчанию.
+- `labels` — это тексты экрана.
+  `labelsFor` принимает языковой тег и знает 19 языков этого сайта.
+- Если в приложении есть тема shadcn/ui, экран берёт цвета из неё, светлые или тёмные.
+
+## Вызовите модель {#call-a-model}
+
+Код приложения запрашивает модель у каталога по роли.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` показывает, есть ли у каждой роли, нужной приложению, модель и ключ к ней.
+
+## Без Tauri {#outside-tauri}
+
+Экран обращается к файлу конфигурации, ключам и сети через `Host`.
+`tauriHost()` — один из таких хостов, а `memoryHost()` держит всё в памяти, для веб-страницы или теста.
+Для приложения в другой среде выполнения нужно написать свой.
+
+## Что дальше {#next-steps}
+
+- [Как пользоваться экраном настроек](../using-the-screen/) — объяснение экрана для пользователей вашего приложения.
+- [Пользуйтесь ИИ бесплатно с Gemini](../free-ai/) — рассказ для них же о том, как получить ключ, который ничего не стоит.
+- Всё остальное — в [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme): где что хранится, как отправляются запросы, как изменить внешний вид экрана и как управлять настройками из кода.

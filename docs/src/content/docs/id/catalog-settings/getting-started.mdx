@@ -1,0 +1,124 @@
+---
+title: Memulai
+description: Apa itu ai-sdk-catalog-settings, dan cara memasang layar pengaturannya di sebuah aplikasi.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+`ai-sdk-catalog-settings` adalah layar pengaturan siap pakai untuk aplikasi yang memakai [`ai-sdk-catalog`](../../catalog/getting-started/).
+Pengguna aplikasi Anda menambahkan penyedia AI yang mereka punya, lalu memilih model untuk setiap hal yang dilakukan aplikasi.
+Aplikasi Anda tidak perlu membuat formulir atau mengelola kunci sendiri, dan kodenya tidak menyebut vendor mana pun.
+
+<SettingsScreen moment="ready" role="Analisis teks panjang">
+  Layar pengaturan sebuah aplikasi: satu penyedia, dan model untuk setiap hal yang dilakukan aplikasi.
+</SettingsScreen>
+
+Isinya dua bagian yang selalu dirilis bersama dengan versi yang sama.
+
+- Paket npm `ai-sdk-catalog-settings` berisi layarnya, yaitu sebuah komponen React, beserta state di baliknya.
+- Crate Rust `tauri-plugin-ai-sdk-catalog` adalah plugin Tauri yang membaca dan menulis file konfigurasi aplikasi serta menyimpan kunci di keychain sistem.
+
+Apa yang diatur pengguna disimpan sebagai [konfigurasi `ai-sdk-catalog`](../../catalog/configuration/) biasa.
+Kunci tidak pernah ditulis di dalamnya: konfigurasi hanya menyebut nama kuncinya.
+
+## Pemasangan {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog-settings ai-sdk-catalog ai
+```
+</TabItem>
+</Tabs>
+
+Lalu tambahkan plugin ke sisi Rust aplikasi.
+
+```bash
+cd src-tauri
+cargo add tauri-plugin-ai-sdk-catalog
+```
+
+## Menyiapkan sisi Tauri {#set-up-the-tauri-side}
+
+Daftarkan plugin, dan izinkan perintahnya di setiap jendela yang membaca konfigurasi.
+
+```rust title="src-tauri/src/lib.rs"
+tauri::Builder::default()
+    .plugin(tauri_plugin_ai_sdk_catalog::init())
+```
+
+```json title="src-tauri/capabilities/default.json"
+"permissions": ["ai-sdk-catalog:default"]
+```
+
+## Menampilkan layar {#show-the-screen}
+
+```tsx
+import {
+  CatalogSettings,
+  labelsFor,
+  type RoleSpec,
+  useCatalogSettings,
+} from "ai-sdk-catalog-settings";
+import { tauriHost } from "ai-sdk-catalog-settings/tauri";
+
+import "ai-sdk-catalog-settings/styles.css";
+
+const host = tauriHost();
+
+const roles: RoleSpec[] = [{ name: "analysis", label: "Analisis teks panjang", required: false }];
+
+export function AiSettings() {
+  const settings = useCatalogSettings({ host, roles });
+  return <CatalogSettings settings={settings} labels={labelsFor("id")} />;
+}
+```
+
+- `roles` menyebutkan untuk apa saja aplikasi memakai model, selain peran `default` yang dimiliki setiap aplikasi.
+  Peran dengan `required: false` boleh dibiarkan tanpa model: peran itu lalu dilayani oleh model dari peran bawaan.
+- `labels` berisi teks layar.
+  `labelsFor` menerima tag bahasa dan mengenal ke-19 bahasa di situs ini.
+- Layar mengambil warnanya dari tema shadcn/ui jika aplikasi memilikinya, baik terang maupun gelap.
+
+## Memanggil model {#call-a-model}
+
+Kode aplikasi meminta model kepada catalog berdasarkan peran.
+
+```ts
+import { streamText } from "ai";
+
+const { catalog, ready } = settings;
+if (catalog !== undefined && ready) {
+  streamText({ model: catalog("default"), prompt });
+}
+```
+
+`ready` menunjukkan apakah setiap peran yang dibutuhkan aplikasi sudah memiliki model beserta kuncinya.
+
+## Di luar Tauri {#outside-tauri}
+
+Layar ini menjangkau file konfigurasi, kunci, dan jaringan melalui sebuah `Host`.
+`tauriHost()` adalah salah satunya, sedangkan `memoryHost()` menyimpan semuanya di memori, untuk halaman web atau pengujian.
+Aplikasi di runtime lain menulis `Host`-nya sendiri.
+
+## Langkah berikutnya {#next-steps}
+
+- [Menggunakan layar pengaturan](../using-the-screen/) menjelaskan layar ini kepada pengguna aplikasi Anda.
+- [Pakai AI gratis dengan Gemini](../free-ai/) menunjukkan kepada mereka cara mendapatkan kunci tanpa biaya.
+- [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) memuat hal lainnya: tempat penyimpanan, cara permintaan dikirim, cara mengubah tampilan layar, dan cara mengelola pengaturan dari kode.

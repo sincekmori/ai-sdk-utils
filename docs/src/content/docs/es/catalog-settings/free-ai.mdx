@@ -1,0 +1,78 @@
+---
+title: Usa la IA gratis con Gemini
+description: Gemini, la IA de Google, tiene un nivel gratuito. Consigue una clave con tu cuenta de Google, pégala en la aplicación y su IA empezará a funcionar.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+¿Aún no tienes una clave de API? Empieza con Gemini, la IA de Google.
+Tiene un nivel gratuito: solo necesitas una cuenta de Google, sin dar ningún dato de pago.
+Consigue una clave, pégala en la aplicación y ya puedes usar la IA.
+
+## Consigue una clave {#get-a-key}
+
+:::note
+Estos pasos e imágenes muestran Google AI Studio tal como era el <CaptureDate />.
+Google puede cambiar las pantallas, los pasos y también las condiciones del nivel gratuito.
+:::
+
+<Steps>
+
+1. Abre la [página de claves de API de Google AI Studio](https://aistudio.google.com/api-keys) e inicia sesión con tu cuenta de Google.
+
+2. La primera vez, AI Studio te da la bienvenida.
+
+   ![La ventana «Te damos la bienvenida a AI Studio». La primera casilla de «Acuerdos» está marcada y el botón «Continuar» está abajo a la derecha.](../../../../assets/aistudio/es/welcome.png)
+
+   Si estás de acuerdo, marca la primera casilla de «Acuerdos» y pulsa «Continuar».
+   La segunda es para recibir correos de Google y puede quedarse vacía.
+
+3. Espera un momento y aparecerá en la lista una clave creada para ti.
+
+   ![La página «Claves de API». La lista tiene una fila llamada Default Gemini API Key, con un botón para copiar a su derecha. El botón «Crear clave de API» está arriba a la derecha.](../../../../assets/aistudio/es/api-keys.png)
+
+   Comprueba que en «Nivel de facturación» aparezca «Nivel gratuito» y pulsa el botón para copiar que está a la derecha.
+   Ya tienes la clave copiada.
+   Si la lista está vacía, crea una clave con «Crear clave de API», arriba a la derecha.
+
+</Steps>
+
+Trata la clave como una contraseña y no se la enseñes a nadie.
+
+## Pégala en la aplicación {#paste-it-into-the-app}
+
+<Steps>
+
+1. Abre los ajustes de la aplicación, pulsa <Label of="chooseProvider" /> y elige Google.
+
+2. Pega la clave en <Label of="apiKey" /> y pulsa <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">Ya se ha elegido Google y se ha pegado la clave.</SettingsScreen>
+
+3. En <Label of="defaultRole" />, elige `gemini-flash-latest`.
+   Es siempre el más nuevo de los modelos Flash, que son los rápidos.
+
+   <SettingsScreen moment="ready">Eso es todo. La IA de la aplicación ya funciona.</SettingsScreen>
+
+</Steps>
+
+Si aparece algo en rojo, consulta [Cuando el modelo no responde](../using-the-screen/#when-the-model-does-not-answer).
+
+## Conviene saber {#good-to-know}
+
+- **No todos los modelos son gratuitos.**
+  Los modelos Flash lo son; los más grandes, como Pro, no.
+  La [lista de precios de Google](https://aistudio.google.com/docs/pricing) indica cuáles son gratuitos.
+- **Hay un límite de uso.**
+  Cuando lo alcanzas, la aplicación muestra un error con el número 429.
+  Espera un rato: la cuenta del día vuelve a empezar a medianoche, hora del Pacífico.
+  En AI Studio puedes ver [tus propios límites](https://aistudio.google.com/rate-limit).
+- **No envíes nada confidencial.**
+  En el nivel gratuito, Google puede usar lo que envías y lo que recibes para mejorar sus productos, y es posible que lo lean personas.
+  No incluyas nombres, contratos ni contraseñas, o usa una clave de pago.
+  En el Espacio Económico Europeo, Suiza y el Reino Unido se aplican otras normas: consulta las [condiciones de Google](https://aistudio.google.com/docs/terms).
+- **No todo el mundo puede usarlo.**
+  Tienes que tener 18 años o más y estar en [un país donde la API de Gemini esté disponible](https://aistudio.google.com/docs/available-regions).

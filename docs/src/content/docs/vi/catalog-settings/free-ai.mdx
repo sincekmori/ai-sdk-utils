@@ -1,0 +1,78 @@
+---
+title: Dùng AI miễn phí với Gemini
+description: Gemini của Google có gói miễn phí. Lấy khóa bằng tài khoản Google, dán vào ứng dụng là AI hoạt động.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Chưa có khóa API? Hãy bắt đầu với Gemini, AI của Google.
+Gemini có gói miễn phí: bạn chỉ cần một tài khoản Google và không phải nhập thông tin thanh toán.
+Lấy khóa, dán vào ứng dụng, thế là bạn dùng được AI.
+
+## Lấy khóa {#get-a-key}
+
+:::note
+Các bước và hình ảnh này cho thấy Google AI Studio tại thời điểm <CaptureDate />.
+Google có thể thay đổi giao diện, các bước và cả điều kiện của gói miễn phí.
+:::
+
+<Steps>
+
+1. Mở [trang khóa API của Google AI Studio](https://aistudio.google.com/api-keys) và đăng nhập bằng tài khoản Google của bạn.
+
+2. Lần đầu tiên, AI Studio sẽ hiện cửa sổ chào mừng.
+
+   ![Cửa sổ "Welcome to AI Studio". Ô đầu tiên dưới mục "Agreements" đã được đánh dấu, nút "Continue" nằm ở góc dưới bên phải.](../../../../assets/aistudio/en/welcome.png)
+
+   Nếu đồng ý, hãy đánh dấu ô đầu tiên dưới mục "Agreements" rồi bấm "Continue".
+   Ô thứ hai là để nhận email từ Google, bạn có thể để trống.
+
+3. Chờ một chút, một khóa được tạo cho bạn sẽ xuất hiện trong danh sách.
+
+   ![Trang "API Keys". Danh sách có dòng tên Default Gemini API Key, bên phải dòng đó là nút sao chép. Nút "Create API key" nằm ở góc trên bên phải.](../../../../assets/aistudio/en/api-keys.png)
+
+   Kiểm tra xem cột "Billing Tier" có ghi "Free tier" không, rồi bấm nút sao chép ở bên phải.
+   Vậy là khóa đã được sao chép.
+   Nếu danh sách trống, hãy tạo khóa bằng nút "Create API key" ở góc trên bên phải.
+
+</Steps>
+
+Hãy giữ khóa như giữ mật khẩu và đừng cho ai xem.
+
+## Dán khóa vào ứng dụng {#paste-it-into-the-app}
+
+<Steps>
+
+1. Mở phần cài đặt của ứng dụng, bấm <Label of="chooseProvider" /> rồi chọn Google.
+
+2. Dán khóa vào ô <Label of="apiKey" /> rồi bấm <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">Đã chọn Google và dán khóa.</SettingsScreen>
+
+3. Ở dòng <Label of="defaultRole" />, chọn `gemini-flash-latest`.
+   Tên này luôn là mô hình mới nhất trong số các mô hình Flash tốc độ cao.
+
+   <SettingsScreen moment="ready">Vậy là xong. AI của ứng dụng đã hoạt động.</SettingsScreen>
+
+</Steps>
+
+Nếu có gì hiện màu đỏ, hãy xem [Khi mô hình không trả lời](../using-the-screen/#when-the-model-does-not-answer).
+
+## Những điều nên biết {#good-to-know}
+
+- **Không phải mô hình nào cũng miễn phí.**
+  Các mô hình Flash thì miễn phí, còn các mô hình lớn hơn, như Pro, thì không.
+  [Bảng giá của Google](https://aistudio.google.com/docs/pricing) cho biết mô hình nào miễn phí.
+- **Mức sử dụng có giới hạn.**
+  Khi bạn dùng hết hạn mức, ứng dụng sẽ hiện một lỗi có số 429.
+  Hãy chờ một lúc: số lượt trong ngày được tính lại từ đầu vào lúc nửa đêm theo giờ Thái Bình Dương.
+  AI Studio cho biết [hạn mức của riêng bạn](https://aistudio.google.com/rate-limit).
+- **Đừng gửi thông tin bí mật.**
+  Với gói miễn phí, Google có thể dùng những gì bạn gửi và những gì bạn nhận lại để cải thiện sản phẩm của họ, và có thể có người đọc chúng.
+  Đừng gửi tên người, hợp đồng hay mật khẩu, hoặc hãy dùng khóa trả phí.
+  Ở Khu vực Kinh tế Châu Âu, Thụy Sĩ và Vương quốc Anh, quy định lại khác: xem [điều khoản của Google](https://aistudio.google.com/docs/terms).
+- **Không phải ai cũng dùng được.**
+  Bạn phải từ 18 tuổi trở lên và ở [quốc gia có Gemini API](https://aistudio.google.com/docs/available-regions).

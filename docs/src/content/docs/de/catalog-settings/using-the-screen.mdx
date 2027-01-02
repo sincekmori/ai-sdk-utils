@@ -1,0 +1,123 @@
+---
+title: Die Einstellungsseite verwenden
+description: Wie du auf der Einstellungsseite einer App, die ai-sdk-catalog-settings verwendet, einen Anbieter hinzufügst, ein Modell wählst und behebst, was nicht funktioniert.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+In einer App mit dieser Seite bestimmst du selbst, welche KI sie verwendet.
+Dafür sind zwei Dinge zu tun: einen Anbieter hinzufügen und dann ein Modell wählen.
+
+Die Einstellungsseiten hier sind nur Abbildungen, anklicken lässt sich darin nichts.
+In deiner App können die Farben anders sein.
+
+## Einen Anbieter hinzufügen {#add-a-provider}
+
+Von einem Anbieter kommt die KI: Das kann ein Dienst wie Google, OpenAI oder Anthropic sein oder dein eigener Server.
+Für einen Dienst brauchst du einen API-Schlüssel, eine Art langes Passwort, das du von ihm bekommst.
+
+| Dienst    | Hier bekommst du einen Schlüssel                                 |
+| --------- | ---------------------------------------------------------------- |
+| Google    | [Google AI Studio](https://aistudio.google.com/api-keys)         |
+| OpenAI    | [OpenAI Platform](https://platform.openai.com/api-keys)          |
+| Anthropic | [Claude Platform](https://platform.claude.com/keys/api-keys)     |
+
+Bei Google bekommst du ihn kostenlos: Wie das geht, steht unter [Mit Gemini kostenlos KI nutzen](../free-ai/).
+In einem Abo von ChatGPT oder Claude ist kein API-Schlüssel enthalten.
+
+<SettingsScreen moment="empty">So sieht die Seite beim ersten Öffnen aus.</SettingsScreen>
+
+<Steps>
+
+1. Klicke auf <Label of="chooseProvider" /> und wähle den Dienst.
+   Hast du schon einen Anbieter, klicke zuerst auf die Schaltfläche + neben <Label of="providers" />.
+
+2. Füge deinen Schlüssel bei <Label of="apiKey" /> ein.
+   Die anderen Felder sind schon ausgefüllt und können so bleiben.
+
+3. Klicke auf <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="new-provider">Google ist ausgewählt und der Schlüssel eingefügt.</SettingsScreen>
+
+Der Schlüssel wird im Schlüsselbund deines Computers aufbewahrt.
+Die Seite zeigt ihn danach nicht mehr an.
+
+## Ein Modell wählen {#choose-a-model}
+
+Sobald es einen Anbieter gibt, erscheint <Label of="roles" /> mit einer Zeile für jede Aufgabe, bei der die App KI verwendet.
+
+<SettingsScreen moment="no-model" role="Analyse langer Texte">
+  Der Anbieter ist gespeichert. Als Nächstes kommt das Modell.
+</SettingsScreen>
+
+Wähle bei <Label of="defaultRole" /> ein Modell.
+Ohne dieses Modell kommt die App nicht aus.
+Eine Zeile, in der <Label of="unset" /> steht, kann so bleiben: Das Modell bei <Label of="defaultRole" /> übernimmt dann auch diese Aufgabe.
+
+Deine Wahl wird sofort gespeichert, und die App ruft das Modell ein einziges Mal auf, um zu sehen, ob es antwortet.
+Erscheint nichts in Rot, bist du fertig.
+
+<SettingsScreen moment="ready" role="Analyse langer Texte">
+  Die App ist bereit. „Analyse langer Texte“ verwendet dasselbe Modell wie alles andere.
+</SettingsScreen>
+
+## Wenn das Modell nicht antwortet {#when-the-model-does-not-answer}
+
+Der Grund steht in Rot unter dem Modell, im Wortlaut des Dienstes.
+
+<SettingsScreen moment="wrong-key">Google hat den Schlüssel nicht angenommen.</SettingsScreen>
+
+- **Der Schlüssel ist falsch**, wie hier.
+  Klicke auf den Namen des Anbieters, füge den Schlüssel noch einmal ein und klicke auf <Label of="save" />.
+- **Das Limit ist erreicht**, oft zu erkennen an der Zahl 429.
+  Warte eine Weile oder wähle ein anderes Modell.
+- **Der Server ist nicht erreichbar.**
+  Prüfe deine Verbindung und bei einem eigenen Server auch, ob die Adresse stimmt und ob er läuft.
+
+## Einen Anbieter ändern oder löschen {#change-or-remove-a-provider}
+
+Klicke auf den Namen des Anbieters, um ihn zu öffnen.
+
+<SettingsScreen moment="open-provider">Der geöffnete Anbieter.</SettingsScreen>
+
+- Um den Schlüssel zu ändern, füge den neuen ein und klicke auf <Label of="save" />.
+  Die Punkte im Feld stehen für den gespeicherten Schlüssel. Er bleibt, wenn du nichts eingibst.
+- Um den Anbieter zu löschen, klicke auf <Label of="remove" />.
+  Dabei verschwindet auch sein Schlüssel, und überall, wo du eines seiner Modelle gewählt hattest, ist die Auswahl wieder leer.
+  Vorher fragt die App einmal nach.
+
+## Einen eigenen Server verwenden {#use-a-server-of-your-own}
+
+Auch ein Server, der die API von OpenAI spricht, kann ein Anbieter sein, zum Beispiel [Ollama](https://ollama.com) auf deinem eigenen Computer.
+
+<Steps>
+
+1. Klicke auf <Label of="chooseProvider" /> und wähle OpenAI.
+
+2. Gib bei <Label of="name" /> einen Namen ein, an dem du ihn erkennst, zum Beispiel `ollama`.
+
+3. Gib bei **Base URL** die Adresse des Servers ein.
+   Bei Ollama ist das `http://localhost:11434/v1`.
+
+4. Lass <Label of="apiKey" /> leer, wenn der Server keinen Schlüssel verlangt, und klicke auf <Label of="save" />.
+
+</Steps>
+
+<SettingsScreen moment="own-server">Zusätzlich zu Google wird gerade Ollama hinzugefügt.</SettingsScreen>
+
+Danach kannst du die Modelle wählen, die der Server hat.
+
+## Für Fortgeschrittene: die Konfiguration als JSON bearbeiten {#edit-the-config-as-json}
+
+<Label of="editAsJson" /> ist ein Modus für Fortgeschrittene: Damit stellst du die Parameter eines Modells ein oder nutzt ein API-Gateway mit eigenem Format.
+
+<SettingsScreen moment="json">Dieselben Einstellungen als JSON.</SettingsScreen>
+
+Klicke auf <Label of="save" />, um zu behalten, was du geschrieben hast.
+Braucht die Konfiguration einen Schlüssel, den du noch nicht eingegeben hast, erscheint wieder das Formular und fragt danach.
+
+Der Link <Label of="configGuide" /> öffnet die Seite über die [Konfigurationsdatei](../../catalog/configuration/) mit Konfigurationen, von denen du ausgehen kannst.

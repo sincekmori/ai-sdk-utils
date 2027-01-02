@@ -1,0 +1,79 @@
+---
+title: 透過 Gemini 免費使用 AI
+description: Google 的 Gemini 提供免費方案。用 Google 帳戶取得金鑰，貼到應用程式中，就能使用 AI 了。
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+還沒有 API 金鑰嗎？
+那就從 Google 的 AI「Gemini」開始吧。
+它提供免費方案：只要有 Google 帳戶就行，不必填寫任何付款資料。
+取得金鑰，貼到應用程式中，就能用 AI 了。
+
+## 取得金鑰 {#get-a-key}
+
+:::note
+這裡的步驟和圖片呈現的是 Google AI Studio 在<CaptureDate />時的樣子。
+日後，畫面內容、操作步驟和免費方案的條件都可能變更。
+:::
+
+<Steps>
+
+1. 開啟 [Google AI Studio 的 API 金鑰頁面](https://aistudio.google.com/api-keys)，用您的 Google 帳戶登入。
+
+2. 第一次開啟時，會出現 AI Studio 的歡迎視窗。
+
+   ![「Welcome to AI Studio」視窗。「Agreements」下方的第一個核取方塊已勾選，右下角是「Continue」按鈕。](../../../../assets/aistudio/en/welcome.png)
+
+   如果同意，請勾選「Agreements」下方的第一個核取方塊，然後點選「Continue」。
+   第二個核取方塊是用來接收 Google 的電子郵件，可以不勾選。
+
+3. 稍等片刻，為您建立的金鑰就會出現在清單中。
+
+   ![「API Keys」頁面。清單中有一列名為 Default Gemini API Key，其右側有複製按鈕。右上角是「Create API key」按鈕。](../../../../assets/aistudio/en/api-keys.png)
+
+   確認「Billing Tier」顯示為「Free tier」（免費方案），然後點選右側的複製按鈕。
+   這樣金鑰就複製好了。
+   如果清單是空的，請點選右上角的「Create API key」來建立一把。
+
+</Steps>
+
+請把金鑰當成密碼一樣保管，不要給任何人看。
+
+## 貼到應用程式中 {#paste-it-into-the-app}
+
+<Steps>
+
+1. 開啟應用程式的設定，點選「<Label of="chooseProvider" />」，選擇 Google。
+
+2. 將金鑰貼到「<Label of="apiKey" />」中，然後點選「<Label of="save" />」。
+
+   <SettingsScreen moment="new-provider">已選擇 Google，並貼上了金鑰。</SettingsScreen>
+
+3. 在「<Label of="defaultRole" />」中選擇 `gemini-flash-latest`。
+   Flash 模型以速度見長，這個名稱一律指向其中最新的一款。
+
+   <SettingsScreen moment="ready">就這麼簡單，現在可以在應用程式中使用 AI 了。</SettingsScreen>
+
+</Steps>
+
+如果出現紅色文字，請參閱[模型沒有回應時](../using-the-screen/#when-the-model-does-not-answer)。
+
+## 注意事項 {#good-to-know}
+
+- **並非所有模型都免費。**
+  Flash 模型是免費的，Pro 等較大的模型則不免費。
+  哪些模型免費，請查看 [Google 的價格表](https://aistudio.google.com/docs/pricing)。
+- **用量有上限。**
+  達到上限時，應用程式會顯示含有數字 429 的錯誤。
+  請稍等一段時間：每天的用量會在太平洋時間午夜重新計算。
+  您可以在 AI Studio 中查看[自己的上限](https://aistudio.google.com/rate-limit)。
+- **不要傳送任何機密內容。**
+  使用免費方案時，Google 可能會將您傳送的內容與收到的回答用於改善其產品，也可能會有人閱讀這些內容。
+  請不要在其中寫入姓名、合約或密碼，或改用付費金鑰。
+  歐洲經濟區、瑞士與英國適用不同的規則：請參閱 [Google 的條款](https://aistudio.google.com/docs/terms)。
+- **並非人人都能使用。**
+  您必須年滿 18 歲，並且位於[可以使用 Gemini API 的國家或地區](https://aistudio.google.com/docs/available-regions)。

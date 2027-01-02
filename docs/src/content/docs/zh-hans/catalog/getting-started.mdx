@@ -98,7 +98,7 @@ const { text } = await generateText({
 `ai.describe("chat")` 返回配置中关于角色背后那个模型的信息：地址、厂商、默认调用设置和价格。
 `ai.providers()`、`ai.roles()` 和 `ai.configuredModels("openai")` 列出配置中写明的名称，可用于设置界面或模型选择器。
 模型无需在配置中写明即可使用，因此最后一个方法给出的是配置中写明的模型（先是 `models` 下列出的模型，然后是只有角色指向的模型），而不是提供商所提供的全部模型。
-[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) 是一个现成的设置界面，适用于 React 和 Tauri 应用。
+[`ai-sdk-catalog-settings`](../../catalog-settings/getting-started/) 是一个现成的设置界面，适用于 React 和 Tauri 应用。
 
 ## 通过配置切换端点 {#switch-endpoints-with-the-config}
 

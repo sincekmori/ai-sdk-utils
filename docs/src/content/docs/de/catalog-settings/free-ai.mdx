@@ -1,0 +1,78 @@
+---
+title: Mit Gemini kostenlos KI nutzen
+description: Gemini von Google hat eine kostenlose Stufe. Hol dir mit deinem Google-Konto einen Schlüssel, füge ihn in die App ein, und schon funktioniert ihre KI.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import CaptureDate from "../../../../components/capture-date.astro";
+import Label from "../../../../components/label.astro";
+import SettingsScreen from "../../../../components/settings-screen.astro";
+
+Noch keinen API-Schlüssel? Dann fang mit Gemini an, der KI von Google.
+Gemini hat eine kostenlose Stufe: Du brauchst nur ein Google-Konto und gibst keine Zahlungsdaten an.
+Hol dir einen Schlüssel, füge ihn in die App ein, und schon kannst du die KI nutzen.
+
+## Einen Schlüssel holen {#get-a-key}
+
+:::note
+Diese Schritte und Bilder zeigen Google AI Studio, wie es am <CaptureDate /> aussah.
+Google kann die Ansichten, die Schritte und auch die Bedingungen der kostenlosen Stufe ändern.
+:::
+
+<Steps>
+
+1. Öffne die [Seite mit den API-Schlüsseln in Google AI Studio](https://aistudio.google.com/api-keys) und melde dich mit deinem Google-Konto an.
+
+2. Beim ersten Mal begrüßt dich AI Studio.
+
+   ![Das Fenster „Willkommen bei AI Studio“. Das erste Kästchen unter „Vereinbarungen“ ist angekreuzt, und unten rechts ist die Schaltfläche „Weiter“.](../../../../assets/aistudio/de/welcome.png)
+
+   Wenn du einverstanden bist, kreuze das erste Kästchen unter „Vereinbarungen“ an und klicke auf „Weiter“.
+   Das zweite ist für E-Mails von Google und kann leer bleiben.
+
+3. Warte einen Moment, dann erscheint in der Liste ein Schlüssel, der für dich erstellt wurde.
+
+   ![Die Seite „API-Schlüssel“. In der Liste ist eine Zeile mit dem Namen Default Gemini API Key, rechts davon eine Schaltfläche zum Kopieren. Oben rechts ist die Schaltfläche „API-Schlüssel erstellen“.](../../../../assets/aistudio/de/api-keys.png)
+
+   Prüfe, ob unter „Abrechnungsstufe“ „Kostenlose Stufe“ steht, und klicke rechts auf die Schaltfläche zum Kopieren.
+   Jetzt ist dein Schlüssel kopiert.
+   Ist die Liste leer, erstelle oben rechts mit „API-Schlüssel erstellen“ einen Schlüssel.
+
+</Steps>
+
+Behandle den Schlüssel wie ein Passwort und zeig ihn niemandem.
+
+## In die App einfügen {#paste-it-into-the-app}
+
+<Steps>
+
+1. Öffne die Einstellungen der App, klicke auf <Label of="chooseProvider" /> und wähle Google.
+
+2. Füge den Schlüssel bei <Label of="apiKey" /> ein und klicke auf <Label of="save" />.
+
+   <SettingsScreen moment="new-provider">Google ist ausgewählt und der Schlüssel eingefügt.</SettingsScreen>
+
+3. Wähle bei <Label of="defaultRole" /> das Modell `gemini-flash-latest`.
+   Das ist immer das neueste der schnellen Flash-Modelle.
+
+   <SettingsScreen moment="ready">Das war schon alles. Die KI der App funktioniert jetzt.</SettingsScreen>
+
+</Steps>
+
+Falls etwas in Rot erscheint, hilft dir [Wenn das Modell nicht antwortet](../using-the-screen/#when-the-model-does-not-answer) weiter.
+
+## Gut zu wissen {#good-to-know}
+
+- **Nicht jedes Modell ist kostenlos.**
+  Die Flash-Modelle sind es, die größeren wie Pro sind es nicht.
+  Welche Modelle kostenlos sind, steht in der [Preisliste von Google](https://aistudio.google.com/docs/pricing).
+- **Die Nutzung ist begrenzt.**
+  Ist dein Limit erreicht, zeigt die App einen Fehler mit der Zahl 429.
+  Warte dann eine Weile: Die Zählung für den Tag beginnt um Mitternacht pazifischer Zeit von vorn.
+  In AI Studio siehst du [deine eigenen Limits](https://aistudio.google.com/rate-limit).
+- **Sende nichts Vertrauliches.**
+  In der kostenlosen Stufe darf Google das, was du sendest und was zurückkommt, zur Verbesserung seiner Produkte verwenden, und Menschen können es lesen.
+  Lass Namen, Verträge und Passwörter weg oder verwende einen kostenpflichtigen Schlüssel.
+  Im Europäischen Wirtschaftsraum, in der Schweiz und im Vereinigten Königreich gelten andere Regeln, siehe die [Bedingungen von Google](https://aistudio.google.com/docs/terms).
+- **Nicht jeder kann die kostenlose Stufe nutzen.**
+  Du musst mindestens 18 Jahre alt sein und dich in [einem Land aufhalten, in dem die Gemini API verfügbar ist](https://aistudio.google.com/docs/available-regions).

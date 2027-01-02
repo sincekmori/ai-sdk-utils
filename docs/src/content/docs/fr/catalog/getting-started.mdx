@@ -98,7 +98,7 @@ Une configuration peut donc contenir des fournisseurs que cette application n'ut
 `ai.describe("chat")` renvoie ce que la configuration dit du modèle derrière un rôle : son adresse, son vendor, ses réglages d'appel par défaut et son prix.
 `ai.providers()`, `ai.roles()` et `ai.configuredModels("openai")` énumèrent ce que nomme la configuration, pour un écran de réglages ou un sélecteur de modèles.
 Un modèle n'a pas besoin d'être nommé pour être utilisé : le dernier de ces appels donne donc ce que dit la configuration (les modèles déclarés sous `models`, puis ceux vers lesquels seul un rôle pointe), et non tout ce que propose un fournisseur.
-[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) est un écran de réglages prêt à l'emploi pour les applications React et Tauri.
+[`ai-sdk-catalog-settings`](../../catalog-settings/getting-started/) est un écran de réglages prêt à l'emploi pour les applications React et Tauri.
 
 ## Changer d'endpoint par la configuration {#switch-endpoints-with-the-config}
 

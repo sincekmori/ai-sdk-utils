@@ -11,6 +11,8 @@ The Rust crate [`tauri-plugin-ai-sdk-catalog`](https://crates.io/crates/tauri-pl
 An app tells the part what it uses models for, and nothing else.
 Which providers there are, and which model each use gets, is the user's to set, and is stored as an `ai-sdk-catalog` config.
 
+The [documentation](https://sincekmori.github.io/ai-sdk-utils/catalog-settings/getting-started/) shows the screen, and has two pages to send the users of an app to, in 19 languages: [how to use the screen](https://sincekmori.github.io/ai-sdk-utils/catalog-settings/using-the-screen/), and [how to get a Gemini key that costs nothing](https://sincekmori.github.io/ai-sdk-utils/catalog-settings/free-ai/).
+
 ## The screen
 
 ```tsx

@@ -33,6 +33,7 @@
     "eslint/no-undefined": "off",
     "eslint/no-undef": "off",
     "import/no-namespace": "off",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
     "import/no-nodejs-modules": "off",
     "import/no-relative-parent-imports": "off",
     "import/group-exports": "off",
@@ -89,6 +90,10 @@
     {
       "files": ["docs/src/pages/**"],
       "rules": { "import/exports-last": "off", "import/prefer-default-export": "off" }
+    },
+    {
+      "files": ["**/*.astro"],
+      "rules": { "node/no-top-level-await": "off" }
     },
     {
       "files": ["docs/src/content.config.ts"],
