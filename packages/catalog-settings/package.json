@@ -1,6 +1,6 @@
 {
   "name": "ai-sdk-catalog-settings",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The settings screen for apps that use ai-sdk-catalog: the user adds a provider, and chooses a model for each thing the app does. A React component, with a Tauri plugin for the config file and the keychain.",
   "keywords": [
     "ai",
