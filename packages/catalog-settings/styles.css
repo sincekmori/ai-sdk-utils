@@ -144,16 +144,21 @@
 .acs-required {
 	color: var(--_acs-bad);
 }
+/* The box of a field and of a button: one height and one line, and no fill showing through a see-through line. */
+.acs-input,
+.acs-button {
+	height: 2rem;
+	border: 1px solid var(--_acs-field);
+	border-radius: calc(var(--_acs-radius) - 2px);
+	background: var(--_acs-bg);
+	background-clip: padding-box;
+}
 .acs-input {
 	display: flex;
 	align-items: center;
 	width: 100%;
 	min-width: 0;
-	height: 2rem;
 	padding: 0 0.625rem;
-	border: 1px solid var(--_acs-field);
-	border-radius: calc(var(--_acs-radius) - 2px);
-	background: var(--_acs-bg);
 	outline: none;
 }
 .acs-input:focus-visible,
@@ -247,18 +252,17 @@
 	background: var(--_acs-soft);
 }
 
-/* Buttons. */
+/*
+ * Buttons. A filled one keeps the line of the others: a line in the fill's own
+ * colour would make it look larger than the button beside it.
+ */
 .acs-button {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
 	justify-content: center;
 	gap: 0.375rem;
-	height: 2rem;
 	padding: 0 0.75rem;
-	border: 1px solid var(--_acs-field);
-	border-radius: calc(var(--_acs-radius) - 2px);
-	background: var(--_acs-bg);
 	font-weight: 500;
 	white-space: nowrap;
 	cursor: pointer;
@@ -268,8 +272,7 @@
 	cursor: default;
 }
 .acs-button-primary {
-	border-color: var(--_acs-main);
-	background: var(--_acs-main);
+	background-color: var(--_acs-main);
 	color: var(--_acs-on-main);
 }
 .acs-button-icon {
@@ -280,8 +283,7 @@
 	color: var(--_acs-bad);
 }
 .acs-button-danger-primary {
-	border-color: var(--_acs-bad);
-	background: var(--_acs-bad);
+	background-color: var(--_acs-bad);
 	color: #ffffff;
 }
 
