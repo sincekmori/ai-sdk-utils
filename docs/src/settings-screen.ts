@@ -27,7 +27,7 @@ const pasteKey: Step = (settings) => {
 };
 const saveGoogle: Step = (settings) => settings.saveProvider(google);
 const saveWrongKey: Step = (settings) => settings.saveProvider({ ...google, apiKey: "another" });
-const chooseModel: Step = (settings) => settings.setRole("default", "google:gemini-flash-latest");
+const chooseModel: Step = (settings) => settings.setRole("default", "google:gemini-3.1-flash-lite");
 const openGoogle: Step = (settings) => {
 	settings.setPending({ draft: blankDraft("google", []), previous: google.name });
 };

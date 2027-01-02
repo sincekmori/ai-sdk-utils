@@ -76,7 +76,7 @@ const shownOf = ({ app, snapshot, working }: Held): Snapshot => {
  * const store = createSettings({ host });
  * await store.get().reload();
  * await store.get().saveProvider({ ...blankDraft("google", []), apiKey });
- * await store.get().setRole("default", "google:gemini-flash-latest");
+ * await store.get().setRole("default", "google:gemini-3.1-flash-lite");
  * await store.idle();
  * const { reason } = store.get().verdicts.default ?? {};
  * ```

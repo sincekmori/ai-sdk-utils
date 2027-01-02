@@ -245,7 +245,7 @@ import { blankDraft, createSettings } from "ai-sdk-catalog-settings";
 const store = createSettings({ host });
 await store.get().reload();
 const refusal = await store.get().saveProvider({ ...blankDraft("google", []), apiKey });
-await store.get().setRole("default", "google:gemini-flash-latest");
+await store.get().setRole("default", "google:gemini-3.1-flash-lite");
 await store.idle(); // the model of each role the changes touched has been called
 const { reason } = store.get().verdicts.default ?? {};
 ```
