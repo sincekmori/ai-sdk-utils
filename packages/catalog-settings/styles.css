@@ -154,6 +154,7 @@
 	border: 1px solid var(--_acs-field);
 	border-radius: calc(var(--_acs-radius) - 2px);
 	background: var(--_acs-bg);
+	background-clip: padding-box;
 	outline: none;
 }
 .acs-input:focus-visible,
@@ -247,7 +248,12 @@
 	background: var(--_acs-soft);
 }
 
-/* Buttons. */
+/*
+ * Buttons. Every one has the same line around it, and a filled one is filled
+ * inside that line (see background-clip). A line in the fill's own colour would
+ * make a filled button look taller than the one beside it, whose pale line is
+ * hard to tell from what is behind it.
+ */
 .acs-button {
 	display: inline-flex;
 	flex: none;
@@ -259,6 +265,7 @@
 	border: 1px solid var(--_acs-field);
 	border-radius: calc(var(--_acs-radius) - 2px);
 	background: var(--_acs-bg);
+	background-clip: padding-box;
 	font-weight: 500;
 	white-space: nowrap;
 	cursor: pointer;
@@ -268,8 +275,7 @@
 	cursor: default;
 }
 .acs-button-primary {
-	border-color: var(--_acs-main);
-	background: var(--_acs-main);
+	background-color: var(--_acs-main);
 	color: var(--_acs-on-main);
 }
 .acs-button-icon {
@@ -280,8 +286,7 @@
 	color: var(--_acs-bad);
 }
 .acs-button-danger-primary {
-	border-color: var(--_acs-bad);
-	background: var(--_acs-bad);
+	background-color: var(--_acs-bad);
 	color: #ffffff;
 }
 

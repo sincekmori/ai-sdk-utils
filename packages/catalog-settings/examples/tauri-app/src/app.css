@@ -80,9 +80,12 @@ body {
 	border: 1px solid var(--border);
 	border-radius: calc(var(--radius) + 4px);
 }
+.app-line :where(input, button, a) {
+	box-sizing: border-box;
+	height: 2rem;
+}
 .app-line input {
 	flex: 1;
-	height: 2.125rem;
 	padding: 0 0.625rem;
 	color: inherit;
 	font: inherit;
@@ -94,13 +97,13 @@ body {
 .app-line a {
 	display: inline-flex;
 	align-items: center;
-	height: 1.875rem;
 	padding: 0 0.75rem;
 	color: inherit;
 	font: inherit;
 	font-size: 0.8125rem;
 	text-decoration: none;
 	background: var(--background);
+	background-clip: padding-box;
 	border: 1px solid var(--border);
 	border-radius: calc(var(--radius) - 2px);
 	cursor: pointer;
@@ -145,6 +148,5 @@ body {
 }
 .app-line button[aria-pressed="true"] {
 	color: var(--primary-foreground);
-	background: var(--primary);
-	border-color: var(--primary);
+	background-color: var(--primary);
 }
