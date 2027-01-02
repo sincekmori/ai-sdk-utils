@@ -1,6 +1,6 @@
 [package]
 name = "tauri-plugin-ai-sdk-catalog"
-version = "0.2.0"
+version = "0.2.1"
 description = "The file and the keychain behind the settings screen of ai-sdk-catalog-settings: reads and saves the app's config file, stores and looks up keys, and opens the screen's documentation in the system's browser."
 edition = "2024"
 rust-version = "1.92"
