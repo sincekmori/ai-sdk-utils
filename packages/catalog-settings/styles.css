@@ -144,17 +144,21 @@
 .acs-required {
 	color: var(--_acs-bad);
 }
+/* The box of a field and of a button: one height and one line, and no fill showing through a see-through line. */
+.acs-input,
+.acs-button {
+	height: 2rem;
+	border: 1px solid var(--_acs-field);
+	border-radius: calc(var(--_acs-radius) - 2px);
+	background: var(--_acs-bg);
+	background-clip: padding-box;
+}
 .acs-input {
 	display: flex;
 	align-items: center;
 	width: 100%;
 	min-width: 0;
-	height: 2rem;
 	padding: 0 0.625rem;
-	border: 1px solid var(--_acs-field);
-	border-radius: calc(var(--_acs-radius) - 2px);
-	background: var(--_acs-bg);
-	background-clip: padding-box;
 	outline: none;
 }
 .acs-input:focus-visible,
@@ -249,10 +253,8 @@
 }
 
 /*
- * Buttons. Every one has the same line around it, and a filled one is filled
- * inside that line (see background-clip). A line in the fill's own colour would
- * make a filled button look taller than the one beside it, whose pale line is
- * hard to tell from what is behind it.
+ * Buttons. A filled one keeps the line of the others: a line in the fill's own
+ * colour would make it look larger than the button beside it.
  */
 .acs-button {
 	display: inline-flex;
@@ -260,12 +262,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 0.375rem;
-	height: 2rem;
 	padding: 0 0.75rem;
-	border: 1px solid var(--_acs-field);
-	border-radius: calc(var(--_acs-radius) - 2px);
-	background: var(--_acs-bg);
-	background-clip: padding-box;
 	font-weight: 500;
 	white-space: nowrap;
 	cursor: pointer;
