@@ -3,7 +3,7 @@
 
 import { type JSX, startTransition } from "react";
 
-import { configGuides } from "../docs.ts";
+import { configGuide } from "../docs.ts";
 import { ExternalLinkIcon } from "./icons.tsx";
 import { useScreen } from "./screen.ts";
 
@@ -20,7 +20,7 @@ interface GuideLinkProps {
  */
 function GuideLink({ onRefusal }: GuideLinkProps): JSX.Element {
 	const { settings, t } = useScreen();
-	const page = t.configGuideUrl ?? configGuides.en;
+	const page = t.configGuideUrl ?? configGuide;
 	return (
 		<a
 			className="acs-link"

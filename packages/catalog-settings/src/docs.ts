@@ -11,13 +11,13 @@
 const site = "https://sincekmori.github.io/ai-sdk-utils/";
 
 /**
- * The page that explains the config file, with configs to start from, in each
- * language the documentation is written in. The screen's link leads to the
- * English page unless its labels name another.
+ * The page that explains the config file, with configs to start from, in the
+ * language of a code such as "fr" or "pt-br", which is the first part of a
+ * page's path on the site.
  */
-const configGuides = {
-	en: `${site}catalog/configuration/`,
-	ja: `${site}ja/catalog/configuration/`,
-} as const;
+const configGuideIn = (code: string): string => `${site}${code}/catalog/configuration/`;
 
-export { configGuides, site };
+/** The same page with no language said: the site leads on to the one the reader's browser asks for. */
+const configGuide = `${site}catalog/configuration/`;
+
+export { configGuide, configGuideIn, site };

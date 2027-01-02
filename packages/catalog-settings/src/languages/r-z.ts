@@ -1,6 +1,7 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
+import { configGuideIn } from "../docs.ts";
 import type { Labels } from "../labels.ts";
 
 // The screen in the languages whose names begin with r to z.
@@ -27,6 +28,7 @@ const ru: Labels = {
 	removeSure: (name) => `Удалить провайдера «${name}»? Это действие нельзя отменить.`,
 	editAsJson: "Изменить в формате JSON",
 	configGuide: "Примеры",
+	configGuideUrl: configGuideIn("ru"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Обязательное поле";
@@ -61,6 +63,7 @@ const th: Labels = {
 	removeSure: (name) => `ลบผู้ให้บริการ "${name}" หรือไม่ การดำเนินการนี้ไม่สามารถย้อนกลับได้`,
 	editAsJson: "แก้ไขเป็น JSON",
 	configGuide: "ตัวอย่าง",
+	configGuideUrl: configGuideIn("th"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "จำเป็นต้องกรอก";
@@ -95,6 +98,7 @@ const tr: Labels = {
 	removeSure: (name) => `"${name}" sağlayıcısı silinsin mi? Bu işlem geri alınamaz.`,
 	editAsJson: "JSON olarak düzenle",
 	configGuide: "Örnekler",
+	configGuideUrl: configGuideIn("tr"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Zorunlu";
@@ -129,6 +133,7 @@ const vi: Labels = {
 	removeSure: (name) => `Xóa nhà cung cấp "${name}"? Hành động này không thể hoàn tác.`,
 	editAsJson: "Sửa dưới dạng JSON",
 	configGuide: "Ví dụ",
+	configGuideUrl: configGuideIn("vi"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Bắt buộc";
@@ -163,6 +168,7 @@ const zhHans: Labels = {
 	removeSure: (name) => `要删除提供商“${name}”吗？此操作无法撤销。`,
 	editAsJson: "以 JSON 编辑",
 	configGuide: "配置示例",
+	configGuideUrl: configGuideIn("zh-hans"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "必填";
@@ -197,6 +203,7 @@ const zhHant: Labels = {
 	removeSure: (name) => `要刪除供應商「${name}」嗎？此操作無法復原。`,
 	editAsJson: "以 JSON 編輯",
 	configGuide: "設定範例",
+	configGuideUrl: configGuideIn("zh-hant"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "必填";

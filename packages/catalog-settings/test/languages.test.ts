@@ -1,7 +1,7 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
 
@@ -21,13 +21,17 @@ describe("the link to the documentation", () => {
 		expect(words.every((text) => text.trim() !== "")).toBe(true);
 	});
 
-	it("leads to a page of its own in Japanese alone: every other language is left to the English page", () => {
-		const own = Object.entries(shipped)
-			.map(([name, { configGuideUrl }]) => [name, configGuideUrl])
-			.filter(([, address]) => address !== undefined);
+	it.each(Object.entries(shipped))(
+		"leads to a page the documentation has in the language: %s",
+		async (name, { configGuideUrl }) => {
+			// The documentation's code for a language is its name here in lower case: "pt-br" for ptBR.
+			const code = name.replace(/[A-Z].*/u, (rest) => `-${rest.toLowerCase()}`);
+			const source = `../../../docs/src/content/docs/${code}/catalog/configuration.mdx`;
 
-		expect(own).toStrictEqual([["ja", `${site}ja/catalog/configuration/`]]);
-	});
+			expect(configGuideUrl).toBe(`${site}${code}/catalog/configuration/`);
+			await expect(access(new URL(source, import.meta.url))).resolves.toBeUndefined();
+		},
+	);
 
 	it("leads to the site whose pages the Tauri plugin opens", async () => {
 		// The plugin is Rust and names the site itself: the two are held together here.

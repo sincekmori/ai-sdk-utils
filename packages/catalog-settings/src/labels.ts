@@ -39,7 +39,7 @@ interface Labels {
 	editAsJson: string;
 	/** The link beside that switch, to the page of the documentation that shows what such a text looks like. */
 	configGuide: string;
-	/** Where that link leads, for a language the documentation is written in. Left out, the link leads to the English page. */
+	/** Where that link leads, for a language the documentation is written in. Left out, the link leads to the page in the language the user's browser asks for. */
 	configGuideUrl?: string;
 	/** What is wrong with a field. */
 	problem: (field: CheckedField, kind: FieldProblem) => string;

@@ -1,7 +1,7 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
-import { configGuides } from "../docs.ts";
+import { configGuideIn } from "../docs.ts";
 import type { Labels } from "../labels.ts";
 
 // The screen in the languages whose names begin with i to p.
@@ -28,6 +28,7 @@ const id: Labels = {
 	removeSure: (name) => `Hapus penyedia "${name}"? Tindakan ini tidak bisa dibatalkan.`,
 	editAsJson: "Sunting sebagai JSON",
 	configGuide: "Contoh",
+	configGuideUrl: configGuideIn("id"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Wajib diisi";
@@ -62,6 +63,7 @@ const it: Labels = {
 	removeSure: (name) => `Eliminare il provider "${name}"? L'operazione non può essere annullata.`,
 	editAsJson: "Modifica come JSON",
 	configGuide: "Esempi",
+	configGuideUrl: configGuideIn("it"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obbligatorio";
@@ -96,7 +98,7 @@ const ja: Labels = {
 	removeSure: (name) => `プロバイダー「${name}」を削除しますか？この操作は元に戻せません。`,
 	editAsJson: "JSON で編集",
 	configGuide: "設定例",
-	configGuideUrl: configGuides.ja,
+	configGuideUrl: configGuideIn("ja"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "入力してください";
@@ -131,6 +133,7 @@ const ko: Labels = {
 	removeSure: (name) => `제공업체 "${name}"을(를) 삭제할까요? 이 작업은 되돌릴 수 없습니다.`,
 	editAsJson: "JSON으로 편집",
 	configGuide: "설정 예시",
+	configGuideUrl: configGuideIn("ko"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "필수 항목입니다";
@@ -165,6 +168,7 @@ const pl: Labels = {
 	removeSure: (name) => `Usunąć dostawcę „${name}”? Tej operacji nie można cofnąć.`,
 	editAsJson: "Edytuj jako JSON",
 	configGuide: "Przykłady",
+	configGuideUrl: configGuideIn("pl"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Wymagane";
@@ -199,6 +203,7 @@ const ptBR: Labels = {
 	removeSure: (name) => `Excluir o provedor "${name}"? Esta ação não pode ser desfeita.`,
 	editAsJson: "Editar como JSON",
 	configGuide: "Exemplos",
+	configGuideUrl: configGuideIn("pt-br"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obrigatório";

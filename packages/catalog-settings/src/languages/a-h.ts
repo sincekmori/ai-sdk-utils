@@ -1,6 +1,7 @@
 // Copyright 2026 Shinsuke Mori
 // SPDX-License-Identifier: Apache-2.0
 
+import { configGuideIn } from "../docs.ts";
 import type { Labels } from "../labels.ts";
 
 // The screen in the languages whose names begin with a to h.
@@ -31,6 +32,7 @@ const ar: Labels = {
 	removeSure: (name) => `هل تريد حذف المزوّد «\u2068${name}\u2069»؟ لا يمكن التراجع عن هذا الإجراء.`,
 	editAsJson: "تعديل بتنسيق JSON",
 	configGuide: "أمثلة",
+	configGuideUrl: configGuideIn("ar"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "مطلوب";
@@ -65,6 +67,7 @@ const de: Labels = {
 	removeSure: (name) => `Den Anbieter „${name}“ löschen? Das lässt sich nicht rückgängig machen.`,
 	editAsJson: "Als JSON bearbeiten",
 	configGuide: "Beispiele",
+	configGuideUrl: configGuideIn("de"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Erforderlich";
@@ -99,6 +102,7 @@ const en: Labels = {
 	removeSure: (name) => `Delete the provider "${name}"? This cannot be undone.`,
 	editAsJson: "Edit as JSON",
 	configGuide: "Examples",
+	configGuideUrl: configGuideIn("en"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Required";
@@ -133,6 +137,7 @@ const es: Labels = {
 	removeSure: (name) => `¿Eliminar el proveedor «${name}»? Esta acción no se puede deshacer.`,
 	editAsJson: "Editar como JSON",
 	configGuide: "Ejemplos",
+	configGuideUrl: configGuideIn("es"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obligatorio";
@@ -171,6 +176,7 @@ const fa: Labels = {
 	removeSure: (name) => `ارائه‌دهندهٔ «\u2068${name}\u2069» حذف شود؟ این کار قابل بازگشت نیست.`,
 	editAsJson: "ویرایش به‌صورت JSON",
 	configGuide: "نمونه‌ها",
+	configGuideUrl: configGuideIn("fa"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "الزامی";
@@ -205,6 +211,7 @@ const fr: Labels = {
 	removeSure: (name) => `Supprimer le fournisseur « ${name} » ? Cette action est irréversible.`,
 	editAsJson: "Modifier en JSON",
 	configGuide: "Exemples",
+	configGuideUrl: configGuideIn("fr"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "Obligatoire";
@@ -243,6 +250,7 @@ const he: Labels = {
 	removeSure: (name) => `למחוק את הספק "\u2068${name}\u2069"? פעולה זו אינה ניתנת לביטול.`,
 	editAsJson: "עריכה כ‑JSON",
 	configGuide: "דוגמאות",
+	configGuideUrl: configGuideIn("he"),
 	problem: (field, kind) => {
 		if (kind === "required") {
 			return "שדה חובה";

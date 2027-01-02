@@ -206,7 +206,7 @@ Every word of the screen comes from `labels`.
 The package ships 19 languages (`ar`, `de`, `en`, `es`, `fa`, `fr`, `he`, `id`, `it`, `ja`, `ko`, `pl`, `ptBR`, `ru`, `th`, `tr`, `vi`, `zhHans`, `zhHant`), and `labelsFor("pt-BR")` picks the one for a language tag, or English when there is none.
 An app with another language passes its own object of the same shape.
 Where the screen's link leads comes from `labels` as well, since the screen does not know its language: `configGuideUrl` is the documentation's page in that language, and without it the link leads to the page in the language the user's browser asks for.
-Of the languages the package ships, `ja` alone has one.
+Each of the 19 languages has one.
 The names of its roles are the app's, given with them.
 The screen follows the page's text direction, so a right-to-left language needs only `dir="rtl"` on a parent element.
 What is code in any language (the JSON, a key, an address, a header) stays left to right there.
