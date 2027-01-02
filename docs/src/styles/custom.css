@@ -6,3 +6,10 @@
 :is(starlight-toc, mobile-starlight-toc) a span {
 	unicode-bidi: plaintext;
 }
+
+/* A table narrower than the page's text stands in the middle of it. */
+.sl-markdown-content table {
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
+}
