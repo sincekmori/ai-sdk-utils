@@ -1,0 +1,133 @@
+---
+title: Primeiros passos
+description: Instale o ai-sdk-catalog e chegue ao seu primeiro modelo por meio de um papel.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+Com o `ai-sdk-catalog`, uma aplicação não sabe onde ficam os seus modelos.
+Ela diz com quais vendors consegue se comunicar e pede os modelos por **papel** (`"chat"`, `"fast"`).
+Quais provedores existem, como um gateway organiza suas URLs e para qual modelo um papel aponta são dados em um arquivo de configuração; por isso, o mesmo build chega a outro endpoint mudando a configuração, não o código.
+
+## Instalação {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai` é uma peer dependency.
+Os pacotes `@ai-sdk/*` são os vendors que a sua aplicação deve suportar; adicione um para cada vendor.
+
+## Escrever um arquivo de configuração {#write-a-config-file}
+
+A menor configuração útil tem um provedor e um papel:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+Um provedor é um lugar por onde se chega a modelos.
+`"openai": {}` é o endpoint do próprio vendor, com a chave padrão do SDK do vendor (`OPENAI_API_KEY`).
+Um papel aponta para um modelo pelo seu endereço, `provider:model`.
+A linha `$schema` é opcional: com ela, o seu editor valida e autocompleta o arquivo.
+Veja o [guia do arquivo de configuração](../configuration/) para o percurso completo e a [referência de configuração](../reference/) para todos os campos.
+
+## Uso {#use-it}
+
+Passe a configuração e os vendors que a sua aplicação tem.
+`loadConfig` encontra e lê o `ai-sdk-catalog.json` do projeto, e `createCatalog` o valida:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai` é um provedor comum do AI SDK.
+`ai("chat")` recebe um papel, `ai("openai:gpt-6-astra")` recebe um endereço, e `ai.embeddingModel(...)` e `ai.imageModel(...)` funcionam da mesma forma.
+
+- `vendors` lista com o que a aplicação consegue se comunicar, pelo nome que o `vendor` de uma configuração usa.
+  Liste todos os vendors que a aplicação deve suportar: é isso que permite que a configuração, sozinha, a leve para outro endpoint.
+- `requiredRoles` indica os papéis de que a aplicação depende, para que uma configuração em que falte algum seja recusada na inicialização, e não na primeira chamada.
+- Uma entrada inválida lança um único erro legível que lista todos os problemas, cada um com o seu caminho.
+
+Nada acontece até que um modelo seja pedido: nenhuma chave é lida e nenhum vendor é tocado.
+Por isso, uma configuração pode conter provedores que esta aplicação nunca usa.
+
+O `createCatalog` em si recebe um objeto simples e nunca toca no sistema de arquivos; portanto, em um navegador, você passa a ele uma configuração obtida de onde quer que seja.
+
+`ai.describe("chat")` retorna o que a configuração diz sobre o modelo por trás de um papel: o endereço, o vendor, as configurações de chamada padrão e o preço.
+`ai.providers()`, `ai.roles()` e `ai.configuredModels("openai")` listam o que a configuração nomeia, para uma tela de configurações ou um seletor de modelos.
+Um modelo não precisa ser nomeado para ser usado; por isso, o último retorna o que a configuração diz (os modelos listados em `models` e, depois, aqueles para os quais só um papel aponta), e não tudo o que um provedor oferece.
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) é uma tela de configurações pronta para aplicações React e Tauri.
+
+## Trocar de endpoint pela configuração {#switch-endpoints-with-the-config}
+
+Esta é a mesma aplicação atrás de um gateway.
+Só a configuração é diferente: este arquivo ocupa o lugar do `ai-sdk-catalog.json` acima.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## Próximos passos {#next-steps}
+
+- Faça o percurso completo da configuração, de um único provedor a um gateway com as APIs de vários vendors, no [guia do arquivo de configuração](../configuration/).
+- Consulte qualquer campo na [referência de configuração](../reference/), gerada a partir do JSON Schema do próprio pacote.

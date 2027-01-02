@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: 搭配 Vercel AI SDK 使用的函式庫。
+template: splash
+hero:
+  tagline: 搭配 Vercel AI SDK 使用的函式庫。
+  actions:
+    - text: 開始使用 ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: 在 GitHub 上檢視
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## 套件 {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    在一個設定檔中描述 AI SDK 供應商、閘道的 URL 結構與角色，就能取得一個標準的供應商，因此應用程式只要變更設定、不必修改程式碼，就能連線到另一個端點。
+    [開始使用](catalog/getting-started/)，或直接前往[設定參考](catalog/reference/)。
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    供使用 `ai-sdk-catalog` 的應用程式採用的設定畫面：使用者新增供應商，並為應用程式的每項用途選擇模型。
+    它是一個 React 元件，並附有處理設定檔與金鑰的 Tauri 外掛程式。
+    詳情請參閱其 [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme)。
+  </Card>
+  <Card title="後續內容" icon="rocket">
+    這個 monorepo 中其他套件的文件會陸續加入此處。
+    在那之前，請參閱各套件在 [GitHub](https://github.com/sincekmori/ai-sdk-utils) 上的 README。
+  </Card>
+</CardGrid>

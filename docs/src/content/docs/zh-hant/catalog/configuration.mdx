@@ -1,0 +1,107 @@
+---
+title: 設定檔
+description: 說明 ai-sdk-catalog 的設定檔，從單一供應商到包含多家廠商 API 的閘道。
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+設定分為兩個部分：`providers` 是可以取用模型的地方，`roles` 是應用程式請求模型時使用的名稱。
+設定是單純的資料，因此可以是 JSON 檔案，也可以是在程式碼中建立的物件。
+
+供應商只有一種。
+它說明透過哪個**廠商**與之通訊，以及它位於何處；未另外指定時，就是該廠商自己的端點。
+位於閘道之後的供應商要加上閘道的 URL 結構；當一個端點之後有多家廠商的 API 時，每個 API 在 `routes` 下各有一個項目。
+
+供應商的 `vendor` 是應用程式傳給 `createCatalog` 的 `vendors` 中的一個名稱。
+設定絕不會寫明套件名稱：有哪些廠商由應用程式決定，其餘一切由設定決定。
+
+以下範例就是儲存庫中 [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples) 底下的檔案，並直接從儲存庫嵌入此處，因此不會與經過測試的檔案有所出入。
+只有 `$schema` 指標改寫成您在自己的專案中會使用的路徑 `./node_modules/ai-sdk-catalog/schema.json`。
+
+## 最小設定 {#minimal}
+
+一個使用廠商自己端點的供應商，以及一個角色。
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- 這個供應商名為 `openai`，且沒有寫 `vendor`，因此其廠商就是同名的那個廠商。
+  由於沒有 `baseURL` 也沒有 `apiKey`，使用的是廠商自己的端點與廠商 SDK 的預設金鑰（`OPENAI_API_KEY`）。
+- `roles.chat` 是應用程式使用的固定名稱。
+  它以位址 `provider:model` 指向一個模型，位址會在第一個 `:` 處分割。
+- 沒有列出任何模型。
+  只有需要對某個模型加以說明時，才需要列出它。
+
+## 標準設定 {#standard}
+
+多個供應商、預設呼叫設定，以及一個以 OpenAI 的 API 通訊的本機伺服器（Ollama）。
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- `openai` 供應商的 `settings` 是其所有模型的預設呼叫設定；`gpt-6-luna` 為自己覆寫了 `temperature`。
+  這些設定會預先套用到模型中，但每次呼叫時仍可覆寫。
+- `ollama` 是一個有自己名稱的供應商，其 `vendor` 為 `openai`：同一個廠商，但位於另一個 `baseURL`。
+  它的 `api` 為 `chat`，因為這個伺服器以 Chat Completions 通訊，而廠商本身的預設值是 Responses API。
+  `api` 是廠商的供應商物件上某個方法的名稱。
+- 有 `baseURL` 但沒有 `apiKey` 的供應商會收到空的金鑰。
+  在這種情況下，絕不會讓廠商的 SDK 退而使用它自己的環境變數。
+
+## 進階設定 {#advanced}
+
+包含以上所有內容，再加上 `options`、一個擁有自己設定的角色，以及您自己的閘道。
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- `openai` 寫有 `options`：只有該廠商的工廠函式才接受的內容（`organization`）會原樣傳遞。
+- `fireworks` 的寫法與上面的 `ollama` 相同。
+  它是代管的伺服器，因此有金鑰。
+- `roles.review` 是寫成物件的角色：`model` 是位址，`settings` 是該角色的預設呼叫設定，疊加在供應商與模型的設定之上。
+  以該角色請求模型時，這些設定就會生效。
+- `acme` 是位於**閘道**之後的供應商：只有一個 `baseURL` 與一把金鑰，其後有多家廠商的 API。
+  每個 API 都是 `routes` 下的一個項目，它會沿用供應商的欄位，並覆寫自己寫明的欄位。
+  路由的廠商是其 `vendor`，沒有寫時則是路由的名稱（`google`），因此同一個廠商可以用兩個名稱出現兩次（`claude-eu`、`claude-us`）。
+- `path` 說明模型位於 `baseURL` 之下的什麼位置。
+  `{model}` 代表模型的名稱。
+  對於本身 URL 以 `{model}:{method}` 結尾的廠商（Google），`path` 中也要寫上 `{method}`，並由 `methods` 提供廠商的各個方法在閘道中的名稱。
+  這項工作由套件的 [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) 函式完成，這些欄位就是它的選項。
+- `headers` 與 `query` 會加上閘道在每個請求中所需的內容。
+  `{env:NAME}` 代表一個值，每次請求該供應商的模型時都會依名稱查詢。
+  它可以用在 `baseURL`、`apiKey`、`headers`、`query` 與 `options` 中，也可以用在更長的字串裡，例如 `Bearer {env:ACME_API_KEY}`。
+- 有多個路由時，每個模型都要列在 `models` 下，並寫明為其提供服務的 `route`。
+  當模型在閘道 URL 中的名稱與其 ID 不同時，`slug` 就是該名稱；當模型在設定中使用別的名稱時，`as`（此處未使用）是傳給廠商 SDK 的 ID。
+
+## 機密資訊 {#secrets}
+
+預設情況下，`{env:NAME}` 是環境變數。
+無法取得環境變數的應用程式（桌面應用程式、網頁）可以透過 `createCatalog` 的 `env` 選項傳入自己的查詢函式，同一份設定在那裡也能使用。
+
+金鑰也可以原樣寫入設定，但這樣一來，任何能讀取該檔案的人都會取得金鑰。
+現成的設定畫面 `ai-sdk-catalog-settings` 則會改為寫入 `{env:NAME}`，並[將金鑰儲存在設定之外](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored)。
+
+這項查詢只用於 `{env:NAME}`。
+使用廠商自己的端點且沒有 `apiKey` 的供應商會交由廠商的 SDK 處理，SDK 會讀取它自己的環境變數，因此需要在 shell 之外運作的設定應寫明金鑰的名稱：`"apiKey": "{env:OPENAI_API_KEY}"`。
+
+## 疊加設定 {#layering-configs}
+
+`mergeConfigs` 會將多份設定依序疊加：物件會逐鍵合併，其他任何內容則由後面的值取代。
+
+對於在使用者自己的電腦上執行的程式，`ai-sdk-catalog/node` 的 `loadConfig` 會依下列順序讀取檔案：
+
+1. 專案的檔案：目前目錄或其上層目錄中最接近的 `ai-sdk-catalog.json`；
+2. 傳給它的任何檔案。
+
+## 驗證 {#validation}
+
+`createCatalog` 會預先驗證設定。
+對於每個供應商與路由，不論是否有角色指向它，都會檢查：閘道的 URL 結構是否有 `baseURL`，以及該結構能否被 `route` 接受（`path` 中沒有未知的預留位置，也沒有缺少 `{method}` 卻寫了 `methods` 的情況）。
+對於列出的每個模型與每個角色，都會檢查：其供應商是否存在、其 `route` 是否存在，以及能否判斷由哪個路由提供服務。
+所有物件都會經過嚴格檢查，因此未知或拼錯的欄位會導致驗證失敗，而不會被默默捨棄。
+輸入無效時會拋出一個容易閱讀的錯誤，列出所有問題及其路徑。
+
+`$schema` 鍵是選填的，執行時會被忽略；讓它指向 `./node_modules/ai-sdk-catalog/schema.json`（或帶有版本號的 CDN URL），編輯器就能驗證 JSON 設定並提供自動完成。
+由該 schema 產生的逐欄位文件就是[設定參考](../reference/)。

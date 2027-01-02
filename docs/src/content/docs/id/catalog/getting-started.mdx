@@ -1,0 +1,133 @@
+---
+title: Memulai
+description: Pasang ai-sdk-catalog dan jangkau model pertama Anda melalui sebuah peran.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+Dengan `ai-sdk-catalog`, aplikasi tidak tahu di mana modelnya berada.
+Aplikasi menyatakan vendor mana saja yang bisa diajaknya berkomunikasi dan meminta model berdasarkan **peran** (`"chat"`, `"fast"`).
+Penyedia apa saja yang ada, bagaimana gateway menyusun URL-nya, dan model mana yang ditunjuk sebuah peran adalah data dalam file konfigurasi, sehingga build yang sama menjangkau endpoint lain dengan mengubah konfigurasinya, bukan kodenya.
+
+## Pemasangan {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai` adalah peer dependency.
+Paket `@ai-sdk/*` adalah vendor yang hendak didukung aplikasi Anda; tambahkan satu untuk setiap vendor.
+
+## Menulis file konfigurasi {#write-a-config-file}
+
+Konfigurasi terkecil yang berguna memiliki satu penyedia dan satu peran:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+Penyedia adalah satu tempat untuk menjangkau model.
+`"openai": {}` adalah endpoint milik vendor sendiri dengan kunci bawaan SDK vendor (`OPENAI_API_KEY`).
+Peran menunjuk ke sebuah model lewat alamatnya, `provider:model`.
+Baris `$schema` bersifat opsional: dengan baris itu, editor Anda memvalidasi dan melengkapi isi file secara otomatis.
+Lihat [panduan file konfigurasi](../configuration/) untuk penjelasan lengkap dan [referensi konfigurasi](../reference/) untuk setiap field.
+
+## Penggunaan {#use-it}
+
+Berikan konfigurasi dan vendor yang dimiliki aplikasi Anda.
+`loadConfig` mencari dan membaca `ai-sdk-catalog.json` milik proyek, lalu `createCatalog` memvalidasinya:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai` adalah penyedia standar AI SDK.
+`ai("chat")` menerima peran, `ai("openai:gpt-6-astra")` menerima alamat, dan `ai.embeddingModel(...)` serta `ai.imageModel(...)` bekerja dengan cara yang sama.
+
+- `vendors` mendaftar apa saja yang bisa diajak berkomunikasi oleh aplikasi, dengan nama yang dipakai `vendor` dalam konfigurasi.
+  Daftarkan setiap vendor yang hendak didukung aplikasi: itulah yang memungkinkan konfigurasi saja memindahkan aplikasi ke endpoint lain.
+- `requiredRoles` menyebutkan peran yang dibutuhkan aplikasi, sehingga konfigurasi yang tidak memiliki salah satunya ditolak saat aplikasi dimulai, bukan pada panggilan pertama.
+- Masukan yang tidak valid melempar satu error yang mudah dibaca, yang mendaftar setiap masalah beserta path-nya.
+
+Tidak ada yang terjadi sampai sebuah model diminta: tidak ada kunci yang dibaca dan tidak ada vendor yang disentuh.
+Karena itu, konfigurasi boleh memuat penyedia yang tidak pernah dipakai aplikasi ini.
+
+`createCatalog` sendiri menerima objek biasa dan tidak pernah menyentuh sistem file, jadi di browser Anda memberinya konfigurasi dari mana pun Anda memperolehnya.
+
+`ai.describe("chat")` mengembalikan apa yang dikatakan konfigurasi tentang model di balik sebuah peran: alamat, vendor, pengaturan panggilan bawaan, dan harganya.
+`ai.providers()`, `ai.roles()`, dan `ai.configuredModels("openai")` mendaftar apa yang disebut dalam konfigurasi, untuk layar pengaturan atau pemilih model.
+Sebuah model tidak perlu disebut untuk bisa dipakai, jadi yang terakhir memberikan apa yang dikatakan konfigurasi (model yang didaftarkan di `models`, lalu model yang hanya ditunjuk oleh peran), bukan semua yang disediakan sebuah penyedia.
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) adalah layar pengaturan siap pakai untuk aplikasi React dan Tauri.
+
+## Berganti endpoint lewat konfigurasi {#switch-endpoints-with-the-config}
+
+Berikut aplikasi yang sama di belakang sebuah gateway.
+Hanya konfigurasinya yang berbeda: file ini menggantikan `ai-sdk-catalog.json` di atas.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## Langkah berikutnya {#next-steps}
+
+- Ikuti penjelasan lengkap tentang konfigurasi, dari satu penyedia hingga gateway dengan API beberapa vendor, di [panduan file konfigurasi](../configuration/).
+- Cari field mana pun di [referensi konfigurasi](../reference/), yang dihasilkan dari JSON Schema milik paket itu sendiri.

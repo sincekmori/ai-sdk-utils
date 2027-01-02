@@ -1,0 +1,133 @@
+---
+title: Başlarken
+description: ai-sdk-catalog paketini kurun ve ilk modelinize bir rol üzerinden ulaşın.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+`ai-sdk-catalog` ile bir uygulama, modellerinin nerede bulunduğunu bilmez.
+Hangi vendor’larla konuşabildiğini söyler ve modelleri **rol** ile ister (`"chat"`, `"fast"`).
+Hangi sağlayıcıların bulunduğu, bir ağ geçidinin URL’lerini nasıl düzenlediği ve bir rolün hangi modeli gösterdiği, yapılandırma dosyasındaki verilerdir; bu yüzden aynı derleme, kodu değil yapılandırması değiştirilerek başka bir uç noktaya ulaşır.
+
+## Kurulum {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai` bir eş bağımlılıktır (peer dependency).
+`@ai-sdk/*` paketleri, uygulamanızın desteklemesini istediğiniz vendor’lardır; her biri için bir paket ekleyin.
+
+## Bir yapılandırma dosyası yazın {#write-a-config-file}
+
+İşe yarayan en küçük yapılandırmada bir sağlayıcı ve bir rol vardır:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+Sağlayıcı, modellere ulaşılan tek bir yerdir.
+`"openai": {}`, vendor’ın kendi uç noktasını vendor SDK’sının kendi varsayılan anahtarıyla (`OPENAI_API_KEY`) kullanmak demektir.
+Bir rol, bir modeli adresiyle gösterir: `provider:model`.
+`$schema` satırı isteğe bağlıdır: bu satır varsa düzenleyiciniz dosyayı doğrular ve otomatik tamamlar.
+Kapsamlı anlatım için [yapılandırma dosyası kılavuzuna](../configuration/), her alan için [yapılandırma referansına](../reference/) bakın.
+
+## Yapılandırmayı kullanın {#use-it}
+
+Yapılandırmayı ve uygulamanızdaki vendor’ları verin.
+`loadConfig`, projenin `ai-sdk-catalog.json` dosyasını bulup okur; `createCatalog` ise onu doğrular:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai` standart bir AI SDK sağlayıcısıdır.
+`ai("chat")` bir rol, `ai("openai:gpt-6-astra")` bir adres alır; `ai.embeddingModel(...)` ve `ai.imageModel(...)` da aynı şekilde çalışır.
+
+- `vendors`, uygulamanın konuşabildiklerini, yapılandırmadaki `vendor` alanının kullandığı adlarla listeler.
+  Uygulamanın desteklemesini istediğiniz her vendor’ı listeleyin: uygulamanın yalnızca yapılandırmayla başka bir uç noktaya taşınabilmesini sağlayan budur.
+- `requiredRoles`, uygulamanın bağlı olduğu rolleri belirtir; böylece bunlardan biri eksik olan bir yapılandırma ilk çağrıda değil, başlangıçta reddedilir.
+- Geçersiz girdi, her sorunu bulunduğu yolla birlikte listeleyen tek bir okunaklı hata fırlatır.
+
+Bir model istenene kadar hiçbir şey olmaz: hiçbir anahtar okunmaz ve hiçbir vendor’a dokunulmaz.
+Bu yüzden bir yapılandırma, bu uygulamanın hiç kullanmadığı sağlayıcılar içerebilir.
+
+`createCatalog` işlevinin kendisi düz bir nesne alır ve dosya sistemine hiç dokunmaz; bu yüzden tarayıcıda ona yapılandırmayı nereden aldıysanız oradan verirsiniz.
+
+`ai.describe("chat")`, yapılandırmanın bir rolün arkasındaki model hakkında söylediklerini döndürür: adresi, vendor’ı, varsayılan çağrı ayarları ve fiyatı.
+`ai.providers()`, `ai.roles()` ve `ai.configuredModels("openai")`, bir ayarlar ekranı veya model seçici için yapılandırmada adı geçenleri listeler.
+Bir modelin kullanılması için adının geçmesi gerekmez; bu yüzden sonuncusu, bir sağlayıcının sunduğu her şeyi değil, yapılandırmanın söylediklerini verir (önce `models` altında listelenen modeller, sonra yalnızca bir rolün gösterdikleri).
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme), React ve Tauri uygulamaları için hazır bir ayarlar ekranıdır.
+
+## Uç noktayı yapılandırmayla değiştirin {#switch-endpoints-with-the-config}
+
+Aynı uygulamanın bir ağ geçidinin arkasındaki hali şöyledir.
+Yalnızca yapılandırma farklıdır: bu dosya, yukarıdaki `ai-sdk-catalog.json` dosyasının yerini alır.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## Sonraki adımlar {#next-steps}
+
+- Tek bir sağlayıcıdan, birkaç vendor’ın API’lerini içeren bir ağ geçidine kadar yapılandırmanın tamamını [yapılandırma dosyası kılavuzunda](../configuration/) inceleyin.
+- Herhangi bir alanı, paketin kendi JSON Schema dosyasından oluşturulan [yapılandırma referansında](../reference/) bulun.

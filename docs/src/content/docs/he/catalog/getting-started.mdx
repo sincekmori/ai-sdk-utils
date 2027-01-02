@@ -1,0 +1,133 @@
+---
+title: תחילת העבודה
+description: התקינו את ai-sdk-catalog והגיעו למודל הראשון שלכם דרך תפקיד.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+עם `ai-sdk-catalog`, האפליקציה לא יודעת היכן נמצאים המודלים שלה.
+היא מצהירה עם אילו vendors היא יודעת לדבר ומבקשת מודלים לפי **תפקיד** (`"chat"`, `"fast"`).
+אילו ספקים קיימים, איך ה-gateway בונה את כתובות ה-URL שלו ולאיזה מודל מצביע כל תפקיד הם נתונים בקובץ תצורה, ולכן אותו build מגיע לנקודת קצה אחרת בשינוי התצורה שלו ולא בשינוי הקוד.
+
+## התקנה {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+החבילה `ai` היא peer dependency.
+חבילות `@ai-sdk/*` הן ה-vendors שהאפליקציה שלכם אמורה לתמוך בהם; הוסיפו חבילה לכל אחד.
+
+## כתיבת קובץ תצורה {#write-a-config-file}
+
+התצורה השימושית הקטנה ביותר כוללת ספק אחד ותפקיד אחד:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+ספק הוא מקום אחד שבו מגיעים למודלים.
+המשמעות של `"openai": {}` היא נקודת הקצה של ה-vendor עצמו, עם מפתח ברירת המחדל של ה-SDK של ה-vendor (`OPENAI_API_KEY`).
+תפקיד מצביע על מודל לפי הכתובת שלו, `provider:model`.
+השורה `$schema` היא אופציונלית: כשהיא קיימת, העורך שלכם מאמת את הקובץ ומציע בו השלמה אוטומטית.
+ראו את [המדריך לקובץ התצורה](../configuration/) לסיור המלא ואת [רפרנס התצורה](../reference/) לכל השדות.
+
+## שימוש {#use-it}
+
+העבירו את התצורה ואת ה-vendors שיש לאפליקציה שלכם.
+הפונקציה `loadConfig` מוצאת וקוראת את `ai-sdk-catalog.json` של הפרויקט, ו-`createCatalog` מאמתת אותו:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+האובייקט `ai` הוא ספק סטנדרטי של AI SDK.
+הקריאה `ai("chat")` מקבלת תפקיד, `ai("openai:gpt-6-astra")` מקבלת כתובת, ו-`ai.embeddingModel(...)` ו-`ai.imageModel(...)` עובדות באותו אופן.
+
+- האפשרות `vendors` מפרטת עם מה האפליקציה יודעת לדבר, לפי השם שבו משתמש השדה `vendor` בתצורה.
+  ציינו כל vendor שהאפליקציה אמורה לתמוך בו: זה מה שמאפשר לתצורה לבדה להעביר אותה לנקודת קצה אחרת.
+- האפשרות `requiredRoles` מציינת את התפקידים שהאפליקציה תלויה בהם, כך שתצורה שחסר בה אחד מהם נדחית בעת ההפעלה ולא בקריאה הראשונה.
+- קלט לא תקין זורק שגיאה קריאה אחת שמפרטת את כל הבעיות, כל אחת עם הנתיב שלה.
+
+שום דבר לא קורה עד שמבקשים מודל: אף מפתח לא נקרא ואין נגיעה באף vendor.
+לכן תצורה יכולה להכיל ספקים שהאפליקציה הזו לעולם לא משתמשת בהם.
+
+הפונקציה `createCatalog` עצמה מקבלת אובייקט פשוט ולעולם לא נוגעת במערכת הקבצים, ולכן בדפדפן מוסרים לה תצורה מכל מקום שממנו השגתם אותה.
+
+הקריאה `ai.describe("chat")` מחזירה את מה שהתצורה אומרת על המודל שמאחורי תפקיד: הכתובת שלו, ה-vendor, הגדרות ברירת המחדל לקריאות והמחיר.
+הקריאות `ai.providers()`, `ai.roles()` ו-`ai.configuredModels("openai")` מפרטות את מה שמצוין בתצורה, עבור מסך הגדרות או בורר מודלים.
+אין צורך לציין מודל בתצורה כדי להשתמש בו, ולכן האחרונה מחזירה את מה שהתצורה אומרת (המודלים שמפורטים תחת `models`, ואחריהם אלה שרק תפקיד מצביע עליהם), ולא את כל מה שהספק מגיש.
+החבילה [`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) היא מסך הגדרות מוכן לשימוש לאפליקציות React ו-Tauri.
+
+## החלפת נקודות קצה באמצעות התצורה {#switch-endpoints-with-the-config}
+
+זו אותה אפליקציה מאחורי gateway.
+רק התצורה שונה: הקובץ הזה בא במקום `ai-sdk-catalog.json` שלמעלה.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## השלבים הבאים {#next-steps}
+
+- עברו על התצורה במלואה, מספק אחד ועד gateway עם ממשקי API של כמה vendors, ב[מדריך לקובץ התצורה](../configuration/).
+- חפשו כל שדה ב[רפרנס התצורה](../reference/), שנוצר מתוך ה-JSON Schema של החבילה עצמה.

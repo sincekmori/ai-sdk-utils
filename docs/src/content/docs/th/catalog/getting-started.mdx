@@ -1,0 +1,133 @@
+---
+title: เริ่มต้นใช้งาน
+description: ติดตั้ง ai-sdk-catalog แล้วเรียกใช้โมเดลแรกผ่านบทบาท
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+เมื่อใช้ `ai-sdk-catalog` แอปไม่ต้องรู้ว่าโมเดลของตนอยู่ที่ไหน
+แอปบอกเพียงว่าสื่อสารกับ vendor ใดได้บ้าง และขอโมเดลด้วย**บทบาท** (`"chat"`, `"fast"`)
+มีผู้ให้บริการใดบ้าง gateway จัดโครงสร้าง URL อย่างไร และบทบาทชี้ไปที่โมเดลใด ล้วนเป็นข้อมูลในไฟล์กำหนดค่า บิลด์เดิมจึงเปลี่ยนไปใช้ endpoint อื่นได้ด้วยการเปลี่ยนการกำหนดค่า ไม่ใช่เปลี่ยนโค้ด
+
+## ติดตั้ง {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai` เป็น peer dependency
+แพ็กเกจ `@ai-sdk/*` คือ vendor ที่แอปของคุณตั้งใจจะรองรับ ให้เพิ่มหนึ่งแพ็กเกจต่อหนึ่ง vendor
+
+## เขียนไฟล์กำหนดค่า {#write-a-config-file}
+
+การกำหนดค่าที่เล็กที่สุดที่ใช้งานได้จริงมีผู้ให้บริการหนึ่งรายและบทบาทหนึ่งบทบาท
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+ผู้ให้บริการหนึ่งรายคือที่หนึ่งแห่งที่ใช้เข้าถึงโมเดล
+`"openai": {}` คือ endpoint ของ vendor เอง โดยใช้คีย์เริ่มต้นของ SDK ของ vendor (`OPENAI_API_KEY`)
+บทบาทชี้ไปที่โมเดลด้วยที่อยู่ของโมเดล คือ `provider:model`
+บรรทัด `$schema` จะมีหรือไม่ก็ได้ ถ้ามี เอดิเตอร์ของคุณจะตรวจสอบและเติมข้อความอัตโนมัติให้ไฟล์นี้
+ดู[คู่มือไฟล์กำหนดค่า](../configuration/)สำหรับคำอธิบายทั้งหมด และดู[ข้อมูลอ้างอิงการกำหนดค่า](../reference/)สำหรับทุกฟิลด์
+
+## เรียกใช้ {#use-it}
+
+ส่งการกำหนดค่าและ vendor ที่แอปของคุณมีเข้าไป
+`loadConfig` ค้นหาและอ่าน `ai-sdk-catalog.json` ของโปรเจกต์ ส่วน `createCatalog` ตรวจสอบความถูกต้อง
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai` คือผู้ให้บริการ (provider) มาตรฐานของ AI SDK
+`ai("chat")` รับบทบาท `ai("openai:gpt-6-astra")` รับที่อยู่ ส่วน `ai.embeddingModel(...)` และ `ai.imageModel(...)` ทำงานแบบเดียวกัน
+
+- `vendors` ระบุสิ่งที่แอปสื่อสารด้วยได้ ตามชื่อที่ `vendor` ในการกำหนดค่าใช้
+  ให้ใส่ทุก vendor ที่แอปตั้งใจจะรองรับ เพราะสิ่งนี้เองที่ทำให้ย้ายแอปไปยัง endpoint อื่นได้ด้วยการกำหนดค่าเพียงอย่างเดียว
+- `requiredRoles` ระบุบทบาทที่แอปต้องใช้ การกำหนดค่าที่ขาดบทบาทใดไปจึงถูกปฏิเสธตั้งแต่ตอนเริ่มทำงาน แทนที่จะเป็นตอนเรียกใช้ครั้งแรก
+- อินพุตที่ไม่ถูกต้องจะทำให้เกิดข้อผิดพลาดเดียวที่อ่านเข้าใจได้ ซึ่งแสดงทุกปัญหาพร้อมพาธของปัญหานั้น
+
+จะไม่มีอะไรเกิดขึ้นจนกว่าจะมีการขอโมเดล ไม่มีการอ่านคีย์และไม่มีการแตะต้อง vendor ใด
+การกำหนดค่าจึงมีผู้ให้บริการที่แอปนี้ไม่เคยใช้อยู่ด้วยได้
+
+ตัว `createCatalog` เองรับออบเจ็กต์ธรรมดาและไม่แตะต้องระบบไฟล์เลย ในเบราว์เซอร์คุณจึงส่งการกำหนดค่าที่ได้มาจากที่ใดก็ได้ให้มัน
+
+`ai.describe("chat")` คืนสิ่งที่การกำหนดค่าบอกไว้เกี่ยวกับโมเดลที่อยู่เบื้องหลังบทบาท ได้แก่ ที่อยู่ vendor การตั้งค่าเริ่มต้นของการเรียก และราคา
+`ai.providers()`, `ai.roles()` และ `ai.configuredModels("openai")` แสดงรายการสิ่งที่การกำหนดค่าระบุชื่อไว้ สำหรับใช้ในหน้าจอการตั้งค่าหรือตัวเลือกโมเดล
+โมเดลใช้งานได้โดยไม่ต้องระบุชื่อไว้ ตัวสุดท้ายจึงให้สิ่งที่การกำหนดค่าบอกไว้ (โมเดลที่อยู่ใน `models` ตามด้วยโมเดลที่มีเพียงบทบาทชี้ไปถึง) ไม่ใช่ทุกโมเดลที่ผู้ให้บริการมี
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) คือหน้าจอการตั้งค่าสำเร็จรูปสำหรับแอป React และ Tauri
+
+## เปลี่ยน endpoint ด้วยการกำหนดค่า {#switch-endpoints-with-the-config}
+
+นี่คือแอปเดียวกันที่อยู่หลัง gateway
+มีเพียงการกำหนดค่าที่ต่างไป ไฟล์นี้ใช้แทน `ai-sdk-catalog.json` ข้างต้น
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## ขั้นตอนถัดไป {#next-steps}
+
+- ดูคำอธิบายการกำหนดค่าทั้งหมด ตั้งแต่ผู้ให้บริการรายเดียวไปจนถึง gateway ที่มี API ของหลาย vendor ใน[คู่มือไฟล์กำหนดค่า](../configuration/)
+- ค้นหาฟิลด์ใดก็ได้ใน[ข้อมูลอ้างอิงการกำหนดค่า](../reference/) ซึ่งสร้างจาก JSON Schema ของแพ็กเกจเอง

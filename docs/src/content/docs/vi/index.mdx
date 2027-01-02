@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: Các thư viện đi kèm dành cho Vercel AI SDK.
+template: splash
+hero:
+  tagline: Các thư viện đi kèm dành cho Vercel AI SDK.
+  actions:
+    - text: Bắt đầu với ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: Xem trên GitHub
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Các gói {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    Mô tả các nhà cung cấp của AI SDK, cấu trúc URL của gateway và các vai trò trong một tệp cấu hình rồi nhận lại một nhà cung cấp (provider) tiêu chuẩn, nhờ đó ứng dụng chuyển sang endpoint khác bằng cách đổi cấu hình chứ không phải đổi mã.
+    [Bắt đầu](catalog/getting-started/) hoặc chuyển thẳng đến [tham chiếu cấu hình](catalog/reference/).
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    Màn hình cài đặt cho các ứng dụng dùng `ai-sdk-catalog`: người dùng thêm một nhà cung cấp và chọn mô hình cho từng việc mà ứng dụng làm.
+    Đây là một component React, kèm plugin Tauri để xử lý tệp cấu hình và các khóa.
+    Xem [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) của gói.
+  </Card>
+  <Card title="Sẽ còn bổ sung" icon="rocket">
+    Tài liệu của các gói khác trong monorepo sẽ dần được bổ sung tại đây.
+    Trong lúc chờ, hãy xem README của các gói đó trên [GitHub](https://github.com/sincekmori/ai-sdk-utils).
+  </Card>
+</CardGrid>

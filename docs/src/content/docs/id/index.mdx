@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: Pustaka pendamping untuk Vercel AI SDK.
+template: splash
+hero:
+  tagline: Pustaka pendamping untuk Vercel AI SDK.
+  actions:
+    - text: Mulai dengan ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: Lihat di GitHub
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Paket {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    Jelaskan penyedia AI SDK, susunan URL gateway, dan peran dalam satu file konfigurasi, lalu dapatkan kembali sebuah penyedia standar, sehingga aplikasi menjangkau endpoint lain dengan mengubah konfigurasinya, bukan kodenya.
+    [Mulai](catalog/getting-started/) atau langsung ke [referensi konfigurasi](catalog/reference/).
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    Layar pengaturan untuk aplikasi yang memakai `ai-sdk-catalog`: pengguna menambahkan penyedia dan memilih model untuk setiap hal yang dilakukan aplikasi.
+    Berupa komponen React, dengan plugin Tauri untuk file konfigurasi dan kunci.
+    Lihat [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme)-nya.
+  </Card>
+  <Card title="Segera menyusul" icon="rocket">
+    Dokumentasi untuk paket lain di monorepo ini akan ditambahkan di sini secara bertahap.
+    Sementara itu, lihat README masing-masing di [GitHub](https://github.com/sincekmori/ai-sdk-utils).
+  </Card>
+</CardGrid>

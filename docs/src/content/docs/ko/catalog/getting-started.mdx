@@ -1,0 +1,138 @@
+---
+title: 시작하기
+description: ai-sdk-catalog를 설치하고 역할을 통해 첫 모델을 호출합니다.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+`ai-sdk-catalog`를 사용하면 앱은 모델이 어디에 있는지 알지 못해도 됩니다.
+앱은 자신이 통신할 수 있는 벤더를 밝히고, **역할**(`"chat"`, `"fast"`)로 모델을 요청합니다.
+어떤 제공업체가 있는지, 게이트웨이의 URL 구조가 어떤지, 역할이 어떤 모델을 가리키는지는 설정 파일에 담긴 데이터입니다.
+그래서 코드가 아니라 설정만 바꾸면 같은 빌드로 다른 엔드포인트에 연결할 수 있습니다.
+
+## 설치 {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai`는 peer dependency입니다.
+`@ai-sdk/*` 패키지는 앱이 지원하려는 벤더에 해당하며, 벤더마다 하나씩 추가합니다.
+
+## 설정 파일 작성 {#write-a-config-file}
+
+쓸모 있는 가장 작은 설정은 제공업체 하나와 역할 하나로 이루어집니다.
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+제공업체는 모델에 연결하는 하나의 장소입니다.
+`"openai": {}`는 벤더 자체 엔드포인트를 벤더 SDK의 기본 키(`OPENAI_API_KEY`)로 사용한다는 뜻입니다.
+역할은 `provider:model` 형식의 주소로 모델을 가리킵니다.
+`$schema` 줄은 선택 사항이며, 이 줄이 있으면 에디터가 파일을 검증하고 자동 완성을 제공합니다.
+전체 설명은 [설정 파일 가이드](../configuration/)를, 모든 필드는 [설정 레퍼런스](../reference/)를 참고하세요.
+
+## 사용하기 {#use-it}
+
+설정과 앱이 가진 벤더를 전달합니다.
+`loadConfig`가 프로젝트의 `ai-sdk-catalog.json`을 찾아 읽고, `createCatalog`가 이를 검증합니다.
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai`는 표준 AI SDK 제공업체(provider)입니다.
+`ai("chat")`은 역할을, `ai("openai:gpt-6-astra")`는 주소를 받으며, `ai.embeddingModel(...)`과 `ai.imageModel(...)`도 같은 방식으로 동작합니다.
+
+- `vendors`에는 앱이 통신할 수 있는 벤더를 설정의 `vendor`가 사용하는 이름으로 나열합니다.
+  앱이 지원하려는 벤더를 모두 나열하세요.
+  그래야 설정만으로 앱을 다른 엔드포인트로 옮길 수 있습니다.
+- `requiredRoles`에는 앱이 의존하는 역할의 이름을 적습니다.
+  그러면 해당 역할이 빠진 설정은 첫 호출 때가 아니라 시작할 때 거부됩니다.
+- 입력이 올바르지 않으면 모든 문제를 경로와 함께 나열한 읽기 쉬운 오류 하나가 발생합니다.
+
+모델을 요청하기 전까지는 아무 일도 일어나지 않습니다.
+키를 읽지도 않고 벤더를 건드리지도 않습니다.
+그래서 설정에는 이 앱이 전혀 사용하지 않는 제공업체가 들어 있어도 됩니다.
+
+`createCatalog` 자체는 일반 객체를 받으며 파일 시스템에는 접근하지 않습니다.
+따라서 브라우저에서는 어디에서든 가져온 설정을 그대로 전달하면 됩니다.
+
+`ai.describe("chat")`은 역할 뒤에 있는 모델에 대해 설정에 적힌 내용, 즉 주소, 벤더, 기본 호출 설정, 가격을 반환합니다.
+`ai.providers()`, `ai.roles()`, `ai.configuredModels("openai")`는 설정에 적힌 이름을 나열하므로 설정 화면이나 모델 선택기에 쓸 수 있습니다.
+모델은 설정에 적지 않아도 사용할 수 있으므로, 마지막 메서드는 제공업체가 제공하는 모든 모델이 아니라 설정에 적힌 모델(`models`에 나열된 모델, 그다음 역할에서만 가리키는 모델)을 반환합니다.
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme)는 React 앱과 Tauri 앱에서 바로 쓸 수 있는 설정 화면입니다.
+
+## 설정으로 엔드포인트 전환 {#switch-endpoints-with-the-config}
+
+다음은 같은 앱을 게이트웨이를 통해 사용하는 경우입니다.
+달라지는 것은 설정뿐이며, 이 파일이 위의 `ai-sdk-catalog.json`을 대신합니다.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## 다음 단계 {#next-steps}
+
+- 제공업체 하나짜리 설정부터 여러 벤더의 API를 둔 게이트웨이까지, 설정 전체를 [설정 파일 가이드](../configuration/)에서 살펴보세요.
+- 개별 필드는 패키지에 포함된 JSON Schema에서 생성한 [설정 레퍼런스](../reference/)에서 찾아보세요.

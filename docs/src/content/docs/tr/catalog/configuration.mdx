@@ -1,0 +1,107 @@
+---
+title: Yapılandırma dosyası
+description: Tek bir sağlayıcıdan, birkaç vendor’ın API’lerini içeren bir ağ geçidine kadar ai-sdk-catalog yapılandırma dosyasının açıklaması.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+Bir yapılandırmanın iki bölümü vardır: modellere ulaşılan yerler olan `providers` ve uygulamanızın istediği adlar olan `roles`.
+Yapılandırma düz veridir; bu yüzden bir JSON dosyası ya da kodda oluşturulan bir nesne olabilir.
+
+Tek bir sağlayıcı türü vardır.
+Sağlayıcı, kendisiyle hangi **vendor** üzerinden konuşulduğunu ve nerede olduğunu söyler; hiçbir şey yazılmazsa bu, vendor’ın kendi uç noktasıdır.
+Ağ geçidinin arkasındaki bir sağlayıcı, ağ geçidinin URL düzenini ekler; tek bir uç noktanın arkasında birkaç vendor’ın API’leri varsa her biri `routes` altında bir girdi alır.
+
+Bir sağlayıcının `vendor` değeri, uygulamanızın `createCatalog` işlevine verdiği `vendors` içindeki bir addır.
+Yapılandırma hiçbir zaman bir paketin adını vermez: hangi vendor’ların bulunduğu uygulamanın işidir, geri kalan her şey yapılandırmanın işidir.
+
+Aşağıdaki örnekler, depoda [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples) altında bulunan örneklerdir ve buraya doğrudan depodan gömülür; bu yüzden test edilmiş dosyalardan hiçbir zaman ayrılmazlar.
+Yalnızca `$schema` işaretçisi, kendi projenizde kullanacağınız `./node_modules/ai-sdk-catalog/schema.json` yoluyla değiştirilmiştir.
+
+## En küçük {#minimal}
+
+Vendor’ının kendi uç noktasını kullanan bir sağlayıcı ve bir rol.
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- Sağlayıcının adı `openai` ve `vendor` belirtmiyor; bu yüzden vendor’ı aynı addaki vendor’dır.
+  `baseURL` da `apiKey` da olmadığından vendor’ın kendi uç noktası ve vendor SDK’sının varsayılan anahtarı (`OPENAI_API_KEY`) kullanılır.
+- `roles.chat`, uygulamanızın kullandığı değişmeyen addır.
+  Bir modeli adresiyle, yani ilk `:` işaretinden bölünen `provider:model` ile gösterir.
+- Hiçbir model listelenmemiştir.
+  Bir modelin listelenmesi yalnızca onun hakkında bir şey söylemek için gerekir.
+
+## Standart {#standard}
+
+Birkaç sağlayıcı, varsayılan çağrı ayarları ve OpenAI API’sini konuşan yerel bir sunucu (Ollama).
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- `openai` sağlayıcısının `settings` alanı, tüm modellerinin varsayılan çağrı ayarlarıdır; `gpt-6-luna` kendisi için `temperature` değerini geçersiz kılar.
+  Ayarlar modelin içine yerleştirilir ve yine de her çağrıda geçersiz kılınabilir.
+- `ollama`, `vendor` değeri `openai` olan, kendi adına sahip bir sağlayıcıdır: aynı vendor, başka bir `baseURL`.
+  Sunucu Chat Completions konuştuğu için `api` değeri `chat` olur; vendor’ın kendi varsayılanı ise Responses API’dir.
+  `api`, vendor’ın sağlayıcı nesnesindeki bir yöntemin adıdır.
+- `baseURL` alanı olan ama `apiKey` alanı olmayan bir sağlayıcıya boş bir anahtar verilir.
+  Bu durumda vendor’ın SDK’sının kendi ortam değişkenine başvurmasına hiçbir zaman izin verilmez.
+
+## Gelişmiş {#advanced}
+
+Yukarıdakilerin tümüne ek olarak `options`, kendi ayarları olan bir rol ve kendi ağ geçidiniz.
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- `openai`, `options` belirtir: yalnızca o vendor’ın fabrika işlevinin aldığı değerler (`organization`) olduğu gibi aktarılır.
+- `fireworks`, yukarıdaki `ollama` gibi yazılmıştır.
+  Barındırılan bir sunucu olduğu için bir anahtarı vardır.
+- `roles.review`, tablo olarak yazılmış bir roldür: `model` adrestir, `settings` ise o rolün, sağlayıcının ve modelin ayarlarının üzerine konan varsayılan çağrı ayarlarıdır.
+  Model o rolle istendiğinde geçerli olurlar.
+- `acme`, bir **ağ geçidi** arkasındaki sağlayıcıdır: tek bir `baseURL` ve anahtar, arkasında da birkaç vendor’ın API’leri.
+  Her biri `routes` altında bir girdidir; girdi, sağlayıcının alanlarını devralır ve kendi belirttiklerini geçersiz kılar.
+  Bir rotanın vendor’ı, `vendor` değeri ya da rotanın adıdır (`google`); bu yüzden aynı vendor iki ayrı adla iki kez yer alabilir (`claude-eu`, `claude-us`).
+- `path`, bir modelin `baseURL` altında nerede bulunduğunu söyler.
+  `{model}`, modelin adının yerini tutar.
+  Kendi URL’leri `{model}:{method}` ile biten bir vendor (Google) için yolda `{method}` da yer alır ve `methods`, ağ geçidinin vendor yöntemlerine verdiği adları belirtir.
+  İşi paketin [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) işlevi yapar ve bu alanlar onun seçenekleridir.
+- `headers` ve `query`, ağ geçidinin her istekte gerek duyduğu şeyleri ekler.
+  `{env:NAME}`, sağlayıcının bir modeli her istendiğinde adıyla aranan bir değerin yerini tutar.
+  `baseURL`, `apiKey`, `headers`, `query` ve `options` içinde, ayrıca `Bearer {env:ACME_API_KEY}` gibi daha uzun bir dizenin içinde de çalışır.
+- Birkaç rota olduğunda her model, ona hizmet veren `route` ile birlikte `models` altında listelenir.
+  `slug`, kimliğinden farklı olduğunda modelin ağ geçidi URL’sindeki adıdır; `as` (burada kullanılmıyor) ise model yapılandırmada başka bir adla geçtiğinde vendor’ın SDK’sına verilen kimliktir.
+
+## Gizli değerler {#secrets}
+
+Varsayılan olarak `{env:NAME}` bir ortam değişkenidir.
+Ortam değişkeni almayan bir uygulama (masaüstü uygulaması, web sayfası), `createCatalog` işlevinin `env` seçeneğiyle kendi arama işlevini verir ve aynı yapılandırma orada da çalışır.
+
+Bir anahtar yapılandırmaya olduğu gibi de yazılabilir, ama o zaman dosyayı okuyabilen herkes anahtara sahip olur.
+Hazır ayarlar ekranı `ai-sdk-catalog-settings`, bunun yerine `{env:NAME}` yazar ve [anahtarı yapılandırmanın dışında saklar](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
+
+Arama işlevi yalnızca `{env:NAME}` için kullanılır.
+Vendor’ın kendi uç noktasında `apiKey` alanı olmayan bir sağlayıcı, kendi ortam değişkenini okuyan vendor SDK’sına bırakılır; bu yüzden bir kabuğun dışında da çalışması istenen bir yapılandırma anahtarının adını verir: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## Yapılandırmaları üst üste koyma {#layering-configs}
+
+`mergeConfigs`, yapılandırmaları üst üste koyar: tablolar anahtar anahtar birleştirilir, geri kalan her şeyin yerini sonraki değer alır.
+
+Kullanıcının kendi bilgisayarında çalışan programlar için `ai-sdk-catalog/node` içindeki `loadConfig`, dosyaları şu sırayla okur:
+
+1. projenin dosyası: geçerli dizindeki ya da onun üstündeki en yakın `ai-sdk-catalog.json`,
+2. ona verilen tüm dosyalar.
+
+## Doğrulama {#validation}
+
+`createCatalog`, yapılandırmayı en başta doğrular.
+Her sağlayıcı ve rota için, bir rol onu gösterse de göstermese de, ağ geçidi düzeninin bir `baseURL` içerdiğini ve `route` işlevinin kabul ettiği bir düzen olduğunu denetler (`path` içinde bilinmeyen yer tutucu yok, `{method}` olmadan `methods` yok).
+Listelenen her model ve her rol için sağlayıcısının bulunduğunu, `route` değerinin var olduğunu ve ona hangi rotanın hizmet verdiğinin belirlenebildiğini denetler.
+Her nesne katıdır; bu yüzden bilinmeyen ya da yanlış yazılmış bir alan sessizce atılmak yerine doğrulamadan geçmez.
+Geçersiz girdi, her sorunu bulunduğu yolla birlikte listeleyen okunaklı bir hata fırlatır.
+
+`$schema` anahtarı isteğe bağlıdır ve çalışma zamanında yok sayılır; onu `./node_modules/ai-sdk-catalog/schema.json` yoluna (ya da sürüm numarası içeren bir CDN URL’sine) yöneltmek, JSON yapılandırmaları için düzenleyicide doğrulama ve otomatik tamamlama sağlar.
+Bu şemadan oluşturulan alan alan belgeler, [yapılandırma referansıdır](../reference/).

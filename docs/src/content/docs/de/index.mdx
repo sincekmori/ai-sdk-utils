@@ -1,0 +1,36 @@
+---
+title: ai-sdk-utils
+description: Begleitbibliotheken für das Vercel AI SDK.
+template: splash
+hero:
+  tagline: Begleitbibliotheken für das Vercel AI SDK.
+  actions:
+    - text: Mit ai-sdk-catalog loslegen
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: Auf GitHub ansehen
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Pakete {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    Beschreibe Anbieter des AI SDK, Gateway-Layouts und Rollen in einer einzigen Konfigurationsdatei und erhalte einen normalen Anbieter zurück.
+    So erreicht eine App einen anderen Endpunkt, indem sich ihre Konfiguration ändert, nicht ihr Code.
+    [Leg los](catalog/getting-started/) oder spring direkt zur [Konfigurationsreferenz](catalog/reference/).
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    Die Einstellungsseite für Apps, die `ai-sdk-catalog` verwenden: Der Benutzer fügt einen Anbieter hinzu und wählt ein Modell für jede Aufgabe, die die App erledigt.
+    Eine React-Komponente mit einem Tauri-Plugin für die Konfigurationsdatei und die Schlüssel.
+    Siehe die zugehörige [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme).
+  </Card>
+  <Card title="Weitere folgen" icon="rocket">
+    Die Dokumentation der anderen Pakete im Monorepo kommt hier nach und nach hinzu.
+    Bis dahin findest du ihre READMEs auf [GitHub](https://github.com/sincekmori/ai-sdk-utils).
+  </Card>
+</CardGrid>

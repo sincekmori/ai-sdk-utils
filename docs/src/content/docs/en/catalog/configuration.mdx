@@ -4,9 +4,9 @@ description: The ai-sdk-catalog config file explained, from one provider to a ga
 ---
 
 import { Code } from "@astrojs/starlight/components";
-import advanced from "../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
-import minimal from "../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
-import standard from "../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
 
 export const withUserSchemaPath = (raw) =>
   raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');

@@ -1,0 +1,107 @@
+---
+title: Plik konfiguracyjny
+description: Objaśnienie pliku konfiguracyjnego ai-sdk-catalog, od jednego dostawcy po gateway z API kilku vendorów.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+Konfiguracja ma dwie części: `providers`, czyli miejsca, w których dostępne są modele, i `roles`, czyli nazwy, o które prosi aplikacja.
+To zwykłe dane, więc może być plikiem JSON albo obiektem zbudowanym w kodzie.
+
+Jest jeden rodzaj dostawcy.
+Określa on, który **vendor** się z nim komunikuje i gdzie się znajduje; jeśli nic nie podano, jest to własny endpoint vendora.
+Dostawca za gatewayem dodaje układ adresów URL tego gatewaya, a gdy za jednym endpointem kryją się API kilku vendorów, każde z nich dostaje wpis w `routes`.
+
+`vendor` dostawcy to nazwa z `vendors`, które aplikacja przekazuje do `createCatalog`.
+Konfiguracja nigdy nie podaje nazwy pakietu: o tym, jacy vendorzy istnieją, decyduje aplikacja, a o wszystkim innym konfiguracja.
+
+Poniższe przykłady to te, które znajdują się w repozytorium w katalogu [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples), i są tu osadzone bezpośrednio z repozytorium, więc nigdy nie odbiegają od przetestowanych plików.
+Zmieniono tylko wskaźnik `$schema`, na ścieżkę `./node_modules/ai-sdk-catalog/schema.json`, której użyjesz we własnym projekcie.
+
+## Minimalna {#minimal}
+
+Jeden dostawca z własnym endpointem swojego vendora i jedna rola.
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- Dostawca nazywa się `openai` i nie podaje `vendor`, więc jego vendorem jest ten o tej samej nazwie.
+  Gdy nie ma ani `baseURL`, ani `apiKey`, używany jest własny endpoint vendora i domyślny klucz SDK vendora (`OPENAI_API_KEY`).
+- `roles.chat` to stała nazwa, której używa aplikacja.
+  Wskazuje na model przez jego adres, `provider:model`, dzielony na pierwszym `:`.
+- Żaden model nie jest wymieniony.
+  Model trzeba wymienić tylko po to, żeby coś o nim powiedzieć.
+
+## Standardowa {#standard}
+
+Kilku dostawców, domyślne ustawienia wywołań i lokalny serwer, który obsługuje API OpenAI (Ollama).
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- `settings` dostawcy `openai` to domyślne ustawienia wywołań wszystkich jego modeli; `gpt-6-luna` nadpisuje dla siebie `temperature`.
+  Ustawienia są wbudowane w model i nadal można je nadpisać w poszczególnych wywołaniach.
+- `ollama` to dostawca o własnej nazwie, którego `vendor` to `openai`: ten sam vendor pod innym `baseURL`.
+  Jego `api` to `chat`, bo serwer obsługuje Chat Completions, podczas gdy domyślnym wyborem samego vendora jest Responses API.
+  `api` to nazwa metody w obiekcie dostawcy tego vendora.
+- Dostawca, który ma `baseURL`, a nie ma `apiKey`, otrzymuje pusty klucz.
+  SDK vendora nigdy nie sięga wtedy do własnej zmiennej środowiskowej.
+
+## Zaawansowana {#advanced}
+
+Wszystko powyższe oraz `options`, rola z własnymi ustawieniami i własny gateway.
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- `openai` podaje `options`: to, co przyjmuje tylko fabryka tego vendora (`organization`), jest przekazywane bez zmian.
+- `fireworks` jest zapisany tak jak `ollama` powyżej.
+  To serwer hostowany, więc ma klucz.
+- `roles.review` to rola zapisana jako tabela: `model` to adres, a `settings` to domyślne ustawienia wywołań tej roli, nałożone na ustawienia dostawcy i modelu.
+  Obowiązują, gdy aplikacja prosi o model przez tę rolę.
+- `acme` to dostawca za **gatewayem**: jeden `baseURL` i jeden klucz, a za nimi API kilku vendorów.
+  Każde z nich to wpis w `routes`, który przejmuje pola dostawcy i nadpisuje te, które sam podaje.
+  Vendorem trasy jest jej `vendor` albo jej nazwa (`google`), więc ten sam vendor może wystąpić dwa razy pod dwiema nazwami (`claude-eu`, `claude-us`).
+- `path` określa, gdzie poniżej `baseURL` znajduje się model.
+  `{model}` oznacza nazwę modelu.
+  W przypadku vendora, którego własne adresy URL kończą się na `{model}:{method}` (Google), ścieżka zawiera też `{method}`, a `methods` podaje nazwy, których gateway używa dla metod vendora.
+  Pracę wykonuje funkcja [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) z tego pakietu, a te pola są jej opcjami.
+- `headers` i `query` dodają to, czego gateway potrzebuje w każdym żądaniu.
+  `{env:NAME}` oznacza wartość wyszukiwaną po nazwie za każdym razem, gdy aplikacja prosi o model tego dostawcy.
+  Działa w `baseURL`, `apiKey`, `headers`, `query` i `options`, także wewnątrz dłuższego ciągu znaków, takiego jak `Bearer {env:ACME_API_KEY}`.
+- Gdy tras jest kilka, każdy model jest wymieniony w `models` wraz z `route`, która go obsługuje.
+  `slug` to nazwa modelu w adresie URL gatewaya, gdy różni się ona od jego identyfikatora, a `as` (tutaj nieużywane) to identyfikator przekazywany do SDK vendora, gdy model występuje w konfiguracji pod inną nazwą.
+
+## Dane poufne {#secrets}
+
+Domyślnie `{env:NAME}` to zmienna środowiskowa.
+Aplikacja, która ich nie otrzymuje (aplikacja desktopowa, strona internetowa), przekazuje własną funkcję wyszukującą jako opcję `env` w `createCatalog`, i ta sama konfiguracja działa również tam.
+
+Klucz można też wpisać do konfiguracji wprost, ale wtedy ma go każdy, kto może odczytać plik.
+Gotowy ekran ustawień, `ai-sdk-catalog-settings`, zapisuje zamiast tego `{env:NAME}` i [przechowuje klucz poza konfiguracją](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
+
+Funkcja wyszukująca obsługuje tylko `{env:NAME}`.
+Dostawca bez `apiKey`, który korzysta z własnego endpointu vendora, jest pozostawiony SDK vendora, a ono odczytuje własną zmienną środowiskową, więc konfiguracja, która ma działać poza powłoką, podaje nazwę swojego klucza: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## Nakładanie konfiguracji {#layering-configs}
+
+`mergeConfigs` nakłada konfiguracje jedna na drugą: tabele są scalane klucz po kluczu, a wszystko inne jest zastępowane późniejszą wartością.
+
+W programach działających na komputerze użytkownika `loadConfig` z `ai-sdk-catalog/node` odczytuje pliki w tej kolejności:
+
+1. plik projektu: najbliższy `ai-sdk-catalog.json` w bieżącym katalogu lub powyżej niego,
+2. wszystkie pliki, które jej przekazano.
+
+## Walidacja {#validation}
+
+`createCatalog` waliduje konfigurację od razu na początku.
+Dla każdego dostawcy i każdej trasy, niezależnie od tego, czy wskazuje na nie jakaś rola, sprawdza, czy układ gatewaya ma `baseURL` i czy jest to układ, który przyjmuje `route` (żadnego nieznanego symbolu zastępczego w `path`, żadnych `methods` bez `{method}`).
+Dla każdego wymienionego modelu i każdej roli sprawdza, czy istnieje dostawca, czy istnieje `route` i czy da się ustalić, która trasa obsługuje model.
+Każdy obiekt jest ścisły, więc nieznane lub błędnie zapisane pole nie przechodzi walidacji, zamiast zostać po cichu pominięte.
+Nieprawidłowe dane wejściowe powodują zgłoszenie czytelnego błędu, który wymienia każdy problem wraz z jego ścieżką.
+
+Klucz `$schema` jest opcjonalny i ignorowany w czasie działania; wskazanie w nim `./node_modules/ai-sdk-catalog/schema.json` (lub adresu URL w CDN z numerem wersji) daje w edytorze walidację i autouzupełnianie konfiguracji JSON.
+Dokumentacja poszczególnych pól wygenerowana z tego schematu to [opis pól konfiguracji](../reference/).

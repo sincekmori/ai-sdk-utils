@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: Vercel AI SDK için tamamlayıcı kütüphaneler.
+template: splash
+hero:
+  tagline: Vercel AI SDK için tamamlayıcı kütüphaneler.
+  actions:
+    - text: ai-sdk-catalog ile başlayın
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: GitHub üzerinde görüntüleyin
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Paketler {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    AI SDK sağlayıcılarını, ağ geçitlerinin URL düzenlerini ve rolleri tek bir yapılandırma dosyasında tanımlayın ve karşılığında standart bir sağlayıcı alın; böylece uygulama, kodu değil yapılandırması değiştirilerek başka bir uç noktaya ulaşır.
+    [Başlayın](catalog/getting-started/) ya da doğrudan [yapılandırma referansına](catalog/reference/) geçin.
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    `ai-sdk-catalog` kullanan uygulamalar için ayarlar ekranı: kullanıcı bir sağlayıcı ekler ve uygulamanın yaptığı her iş için bir model seçer.
+    Yapılandırma dosyası ve anahtarlar için bir Tauri eklentisiyle gelen bir React bileşenidir.
+    [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) dosyasına bakın.
+  </Card>
+  <Card title="Devamı gelecek" icon="rocket">
+    Monorepodaki diğer paketlerin belgeleri zamanla buraya eklenecek.
+    O zamana kadar [GitHub](https://github.com/sincekmori/ai-sdk-utils) üzerindeki README dosyalarına bakın.
+  </Card>
+</CardGrid>

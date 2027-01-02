@@ -1,0 +1,107 @@
+---
+title: File konfigurasi
+description: Penjelasan file konfigurasi ai-sdk-catalog, dari satu penyedia hingga gateway dengan API beberapa vendor.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+Konfigurasi terdiri atas dua bagian: `providers`, yaitu tempat-tempat untuk menjangkau model, dan `roles`, yaitu nama-nama yang diminta aplikasi Anda.
+Isinya data biasa, jadi bentuknya bisa berupa file JSON atau objek yang dibuat dalam kode.
+
+Hanya ada satu jenis penyedia.
+Penyedia menyatakan **vendor** mana yang berkomunikasi dengannya dan di mana letaknya; jika tidak diisi, itu adalah endpoint milik vendor sendiri.
+Penyedia di belakang gateway menambahkan susunan URL gateway tersebut, dan jika API beberapa vendor berada di belakang satu endpoint, masing-masing mendapat satu entri di `routes`.
+
+`vendor` sebuah penyedia adalah nama dari `vendors` yang diberikan aplikasi Anda ke `createCatalog`.
+Konfigurasi tidak pernah menyebut nama paket: vendor mana saja yang ada adalah urusan aplikasi, dan selebihnya adalah urusan konfigurasi.
+
+Contoh-contoh di bawah ini adalah contoh yang disertakan dalam repositori di [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples) dan disematkan di sini langsung dari repositori, sehingga tidak pernah menyimpang dari file yang sudah diuji.
+Hanya penunjuk `$schema` yang ditulis ulang menjadi path `./node_modules/ai-sdk-catalog/schema.json` yang akan Anda pakai di proyek Anda sendiri.
+
+## Minimal {#minimal}
+
+Satu penyedia di endpoint milik vendornya sendiri, dan satu peran.
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- Penyedia ini bernama `openai` dan tidak menyatakan `vendor`, jadi vendornya adalah vendor dengan nama itu.
+  Tanpa `baseURL` dan tanpa `apiKey`, yang dipakai adalah endpoint milik vendor sendiri dan kunci bawaan SDK vendor (`OPENAI_API_KEY`).
+- `roles.chat` adalah nama tetap yang dipakai aplikasi Anda.
+  Nama ini menunjuk ke sebuah model lewat alamatnya, `provider:model`, yang dipisah pada `:` pertama.
+- Tidak ada model yang didaftarkan.
+  Sebuah model hanya perlu didaftarkan jika ada yang perlu dikatakan tentangnya.
+
+## Standar {#standard}
+
+Beberapa penyedia, pengaturan panggilan bawaan, dan server lokal yang menyediakan API dengan format OpenAI (Ollama).
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- `settings` pada penyedia `openai` adalah pengaturan panggilan bawaan untuk semua modelnya; `gpt-6-luna` menimpa `temperature` untuk dirinya sendiri.
+  Pengaturan ini tertanam dalam model dan tetap bisa ditimpa pada setiap panggilan.
+- `ollama` adalah penyedia dengan namanya sendiri yang `vendor`-nya adalah `openai`: vendor yang sama di `baseURL` lain.
+  `api`-nya adalah `chat` karena server itu menyediakan Chat Completions, sedangkan bawaan vendor sendiri adalah Responses API.
+  `api` adalah nama sebuah metode pada penyedia milik vendor.
+- Penyedia dengan `baseURL` tetapi tanpa `apiKey` diberi kunci kosong.
+  Di sana, SDK vendor tidak pernah dibiarkan beralih ke variabel lingkungannya sendiri.
+
+## Lanjutan {#advanced}
+
+Semua yang di atas ditambah `options`, peran dengan pengaturannya sendiri, dan gateway milik Anda sendiri.
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- `openai` menyatakan `options`: apa yang hanya diterima fungsi pembuat milik vendor itu (`organization`) diteruskan apa adanya.
+- `fireworks` ditulis seperti `ollama` di atas.
+  Ini server yang di-host, jadi memiliki kunci.
+- `roles.review` adalah peran yang ditulis sebagai tabel: `model` adalah alamatnya, dan `settings` adalah pengaturan panggilan bawaan peran itu, yang ditumpuk di atas pengaturan penyedia dan pengaturan model.
+  Pengaturan ini berlaku saat model diminta melalui peran itu.
+- `acme` adalah penyedia di belakang **gateway**: satu `baseURL` dan satu kunci, dengan API beberapa vendor di belakangnya.
+  Masing-masing adalah satu entri di `routes`, yang mewarisi field penyedia dan menimpa field yang dinyatakannya sendiri.
+  Vendor sebuah rute adalah `vendor`-nya, atau namanya jika tidak dinyatakan (`google`), sehingga vendor yang sama bisa muncul dua kali dengan dua nama (`claude-eu`, `claude-us`).
+- `path` menyatakan di mana sebuah model berada di bawah `baseURL`.
+  `{model}` mewakili nama model.
+  Untuk vendor yang URL-nya sendiri berakhir dengan `{model}:{method}` (Google), path itu juga menyebut `{method}`, dan `methods` memberikan nama yang dipakai gateway untuk metode vendor.
+  Pekerjaan ini dilakukan oleh fungsi [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) milik paket, dan field-field ini adalah opsinya.
+- `headers` dan `query` menambahkan apa yang dibutuhkan gateway pada setiap permintaan.
+  `{env:NAME}` mewakili nilai yang dicari berdasarkan nama setiap kali sebuah model milik penyedia itu diminta.
+  Penulisan ini berfungsi di `baseURL`, `apiKey`, `headers`, `query`, dan `options`, termasuk di dalam string yang lebih panjang, seperti `Bearer {env:ACME_API_KEY}`.
+- Jika ada beberapa rute, setiap model didaftarkan di `models` dengan `route` yang melayaninya.
+  `slug` adalah nama model di URL gateway jika berbeda dari id-nya, dan `as` (tidak dipakai di sini) adalah id yang diberikan ke SDK vendor jika model itu memakai nama lain dalam konfigurasi.
+
+## Rahasia {#secrets}
+
+Secara bawaan, `{env:NAME}` adalah variabel lingkungan.
+Aplikasi yang tidak mendapatkannya (aplikasi desktop, halaman web) memberikan fungsi pencariannya sendiri sebagai opsi `env` dari `createCatalog`, dan konfigurasi yang sama berfungsi di sana.
+
+Kunci juga bisa ditulis apa adanya ke dalam konfigurasi, tetapi dengan begitu siapa pun yang bisa membaca file itu memiliki kuncinya.
+Layar pengaturan siap pakai, `ai-sdk-catalog-settings`, menulis `{env:NAME}` sebagai gantinya dan [menyimpan kunci di luar konfigurasi](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
+
+Pencarian itu hanya melayani `{env:NAME}`.
+Penyedia tanpa `apiKey` di endpoint milik vendor sendiri diserahkan kepada SDK vendor, yang membaca variabel lingkungannya sendiri, jadi konfigurasi yang dimaksudkan untuk berfungsi di luar shell perlu menyebut kuncinya: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## Menumpuk konfigurasi {#layering-configs}
+
+`mergeConfigs` menumpuk konfigurasi satu di atas yang lain: tabel digabungkan kunci demi kunci, dan selain itu digantikan oleh nilai yang datang belakangan.
+
+Untuk program di mesin milik pengguna sendiri, `loadConfig` dari `ai-sdk-catalog/node` membaca file dengan urutan ini:
+
+1. file proyek: `ai-sdk-catalog.json` terdekat di direktori saat ini atau di atasnya,
+2. file apa pun yang diberikan kepadanya.
+
+## Validasi {#validation}
+
+`createCatalog` memvalidasi konfigurasi sejak awal.
+Untuk setiap penyedia dan rute, baik ada peran yang menunjuk ke sana maupun tidak, yang diperiksa adalah bahwa susunan gateway memiliki `baseURL` dan merupakan susunan yang diterima `route` (tidak ada placeholder yang tidak dikenal di `path`, tidak ada `methods` tanpa `{method}`).
+Untuk setiap model yang didaftarkan dan setiap peran, yang diperiksa adalah bahwa penyedianya ada, bahwa `route`-nya ada, dan bahwa rute yang melayaninya bisa ditentukan.
+Setiap objek bersifat ketat, jadi field yang tidak dikenal atau salah eja gagal dalam validasi, bukan dibuang diam-diam.
+Masukan yang tidak valid melempar error yang mudah dibaca, yang mendaftar setiap masalah beserta path-nya.
+
+Kunci `$schema` bersifat opsional dan diabaikan saat program berjalan; mengarahkannya ke `./node_modules/ai-sdk-catalog/schema.json` (atau URL CDN dengan versi) memberi Anda validasi dan pelengkapan otomatis di editor untuk konfigurasi JSON.
+Dokumentasi per field yang dihasilkan dari skema itu adalah [referensi konfigurasi](../reference/).

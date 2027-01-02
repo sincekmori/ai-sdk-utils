@@ -1,0 +1,107 @@
+---
+title: קובץ התצורה
+description: הסבר על קובץ התצורה של ai-sdk-catalog, מספק אחד ועד gateway עם ממשקי API של כמה vendors.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+לתצורה שני חלקים: `providers`, המקומות שבהם מגיעים למודלים, ו-`roles`, השמות שהאפליקציה שלכם מבקשת.
+התצורה היא נתונים פשוטים, ולכן היא יכולה להיות קובץ JSON או אובייקט שנבנה בקוד.
+
+יש סוג אחד של ספק.
+הספק מציין איזה **vendor** מדבר איתו והיכן הוא נמצא; אם לא מציינים דבר, זו נקודת הקצה של ה-vendor עצמו.
+ספק שנמצא מאחורי gateway מוסיף את מבנה ה-URL של ה-gateway, וכשממשקי API של כמה vendors נמצאים מאחורי נקודת קצה אחת, כל אחד מהם מקבל רשומה תחת `routes`.
+
+ה-`vendor` של ספק הוא שם מתוך `vendors` שהאפליקציה שלכם מעבירה ל-`createCatalog`.
+התצורה לעולם לא נוקבת בשם של חבילה: אילו vendors קיימים הוא עניינה של האפליקציה, וכל השאר הוא עניינה של התצורה.
+
+הדוגמאות שלהלן הן אלה שמגיעות עם המאגר תחת [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples), והן מוטמעות כאן ישירות מהמאגר, כך שהן לעולם לא סוטות מהקבצים שנבדקו.
+רק המצביע `$schema` משוכתב לנתיב `./node_modules/ai-sdk-catalog/schema.json` שבו תשתמשו בפרויקט שלכם.
+
+## תצורה מינימלית {#minimal}
+
+ספק אחד בנקודת הקצה של ה-vendor שלו, ותפקיד אחד.
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- הספק נקרא `openai` ולא מציין `vendor`, ולכן ה-vendor שלו הוא זה שנושא את השם הזה.
+  מכיוון שאין `baseURL` ואין `apiKey`, נעשה שימוש בנקודת הקצה של ה-vendor עצמו ובמפתח ברירת המחדל של ה-SDK של ה-vendor (`OPENAI_API_KEY`).
+- השם הקבוע שבו האפליקציה שלכם משתמשת הוא `roles.chat`.
+  הוא מצביע על מודל לפי הכתובת שלו, `provider:model`, שמתפצלת ב-`:` הראשון.
+- אף מודל לא מפורט.
+  צריך לפרט מודל רק כדי לומר עליו משהו.
+
+## תצורה סטנדרטית {#standard}
+
+כמה ספקים, הגדרות ברירת מחדל לקריאות, ושרת מקומי שמדבר ב-API של OpenAI (Ollama).
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- השדה `settings` של הספק `openai` מכיל את הגדרות ברירת המחדל לקריאות של כל המודלים שלו; `gpt-6-luna` דורס את `temperature` עבור עצמו.
+  ההגדרות מוטמעות במודל, ועדיין אפשר לדרוס אותן בכל קריאה.
+- הספק `ollama` נושא שם משלו, וה-`vendor` שלו הוא `openai`: אותו vendor ב-`baseURL` אחר.
+  ה-`api` שלו הוא `chat` מכיוון שהשרת מדבר Chat Completions, בעוד שברירת המחדל של ה-vendor עצמו היא Responses API.
+  הערך של `api` הוא שם של מתודה בספק של ה-vendor.
+- ספק שיש לו `baseURL` ואין לו `apiKey` מקבל מפתח ריק.
+  במקרה כזה לעולם לא מניחים ל-SDK של ה-vendor לפנות אל משתנה הסביבה שלו.
+
+## תצורה מתקדמת {#advanced}
+
+כל מה שלמעלה, ובנוסף `options`, תפקיד עם הגדרות משלו ו-gateway משלכם.
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- הספק `openai` מציין `options`: מה שרק פונקציית ה-factory של אותו vendor מקבלת (`organization`) מועבר כפי שהוא.
+- הספק `fireworks` כתוב כמו `ollama` שלמעלה.
+  זהו שרת מתארח, ולכן יש לו מפתח.
+- התפקיד `roles.review` כתוב כטבלה: `model` הוא הכתובת, ו-`settings` הן הגדרות ברירת המחדל לקריאות של אותו תפקיד, שמונחות מעל אלה של הספק ושל המודל.
+  הן חלות כשמבקשים את המודל לפי התפקיד הזה.
+- הספק `acme` נמצא מאחורי **gateway**: `baseURL` אחד ומפתח אחד, ומאחוריהם ממשקי API של כמה vendors.
+  כל אחד מהם הוא רשומה תחת `routes`, שיורשת את שדות הספק ודורסת את אלה שהיא מציינת.
+  ה-vendor של route הוא ה-`vendor` שלו, או השם שלו (`google`), ולכן אותו vendor יכול להופיע פעמיים תחת שני שמות (`claude-eu`, `claude-us`).
+- השדה `path` מציין היכן נמצא מודל מתחת ל-`baseURL`.
+  הסימון `{model}` מייצג את שם המודל.
+  עבור vendor שכתובות ה-URL שלו עצמו מסתיימות ב-`{model}:{method}` (Google), הנתיב מציין גם את `{method}`, ו-`methods` נותן את השמות של ה-gateway למתודות של ה-vendor.
+  את העבודה מבצעת הפונקציה [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) של החבילה, והשדות האלה הם האפשרויות שלה.
+- השדות `headers` ו-`query` מוסיפים את מה שה-gateway צריך בכל בקשה.
+  הסימון `{env:NAME}` מייצג ערך שמחפשים לפי שם בכל פעם שמבקשים מודל של הספק.
+  הוא עובד ב-`baseURL`, ב-`apiKey`, ב-`headers`, ב-`query` וב-`options`, וגם בתוך מחרוזת ארוכה יותר, כמו `Bearer {env:ACME_API_KEY}`.
+- כשיש כמה routes, כל מודל מפורט תחת `models` עם ה-`route` שמגיש אותו.
+  השדה `slug` הוא שם המודל ב-URL של ה-gateway כשהוא שונה מהמזהה שלו, ו-`as` (לא בשימוש כאן) הוא המזהה שנמסר ל-SDK של ה-vendor כשהמודל נושא שם אחר בתצורה.
+
+## סודות {#secrets}
+
+כברירת מחדל, `{env:NAME}` הוא משתנה סביבה.
+אפליקציה שלא מקבלת משתני סביבה (אפליקציית שולחן עבודה, דף אינטרנט) מעבירה פונקציית חיפוש משלה באפשרות `env` של `createCatalog`, ואותה תצורה עובדת גם שם.
+
+אפשר גם לכתוב מפתח בתצורה כפי שהוא, אבל אז המפתח נמצא בידי כל מי שיכול לקרוא את הקובץ.
+מסך ההגדרות המוכן לשימוש, `ai-sdk-catalog-settings`, כותב במקום זאת `{env:NAME}` ו[שומר את המפתח מחוץ לתצורה](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
+
+פונקציית החיפוש משרתת רק את `{env:NAME}`.
+ספק ללא `apiKey` בנקודת הקצה של ה-vendor עצמו נשאר באחריות ה-SDK של ה-vendor, שקורא את משתנה הסביבה שלו, ולכן תצורה שאמורה לעבוד מחוץ ל-shell מציינת את המפתח שלה: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## הנחת תצורות בשכבות {#layering-configs}
+
+הפונקציה `mergeConfigs` מניחה תצורות זו על גבי זו: טבלאות ממוזגות מפתח אחר מפתח, וכל דבר אחר מוחלף בערך המאוחר יותר.
+
+עבור תוכניות שרצות במחשב של המשתמש עצמו, `loadConfig` מתוך `ai-sdk-catalog/node` קוראת את הקבצים בסדר הזה:
+
+1. הקובץ של הפרויקט: `ai-sdk-catalog.json` הקרוב ביותר בתיקייה הנוכחית או מעליה,
+2. כל הקבצים שהועברו אליה.
+
+## אימות {#validation}
+
+הפונקציה `createCatalog` מאמתת את התצורה מראש.
+עבור כל ספק וכל route, בין שתפקיד מצביע עליהם ובין שלא, נבדק שלמבנה ה-gateway יש `baseURL` ושזהו מבנה ש-`route` מקבלת (ללא placeholder לא מוכר ב-`path`, וללא `methods` בלי `{method}`).
+עבור כל מודל מפורט וכל תפקיד, נבדק שהספק שלו קיים, שה-`route` שלו קיים, ושאפשר לקבוע איזה route מגיש אותו.
+כל אובייקט הוא קפדני (strict), ולכן שדה לא מוכר או עם שגיאת כתיב נכשל באימות במקום להישמט בשקט.
+קלט לא תקין זורק שגיאה קריאה שמפרטת את כל הבעיות, כל אחת עם הנתיב שלה.
+
+המפתח `$schema` הוא אופציונלי, ומתעלמים ממנו בזמן ריצה; הפנייה שלו אל `./node_modules/ai-sdk-catalog/schema.json` (או אל כתובת CDN עם גרסה) נותנת לכם אימות והשלמה אוטומטית בעורך עבור תצורות JSON.
+התיעוד שדה אחר שדה שנוצר מאותה schema הוא [רפרנס התצורה](../reference/).

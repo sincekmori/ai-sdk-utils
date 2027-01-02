@@ -28,7 +28,7 @@ provider の `vendor` は、アプリが `createCatalog` に渡す `vendors` の
 `$schema` のポインタだけを、自分のプロジェクトで使う `./node_modules/ai-sdk-catalog/schema.json`
 に書き換えています。
 
-## 最小
+## 最小 {#minimal}
 
 vendor 本来の接続先を使う provider が1つと、role が1つです。
 
@@ -41,7 +41,7 @@ vendor 本来の接続先を使う provider が1つと、role が1つです。
   最初の `:` で分けます。
 - モデルは1つも列挙していません。モデルを書く必要があるのは、何か言うことがあるときだけです。
 
-## 標準
+## 標準 {#standard}
 
 複数の provider、既定の呼び出し設定、OpenAI の API を話すローカルのサーバー（Ollama）です。
 
@@ -55,7 +55,7 @@ vendor 本来の接続先を使う provider が1つと、role が1つです。
 - `baseURL` があって `apiKey` がない provider には、空の鍵が渡されます。vendor の SDK に、自分の
   環境変数を読ませることはありません。
 
-## 高度
+## 高度 {#advanced}
 
 上記に加えて、`options`、独自の設定を持つ role、自前の gateway です。
 
@@ -83,7 +83,7 @@ vendor 本来の接続先を使う provider が1つと、role が1つです。
   URL 上の名前が ID と違う場合の名前です。`as`（この例では使っていません）は、設定での名前と違う場合に
   vendor の SDK に渡す ID です。
 
-## 秘密の値
+## 秘密の値 {#secrets}
 
 既定では、`{env:名前}` は環境変数です。環境変数を受け取れないアプリ（デスクトップアプリ、Web ページ）は、
 `createCatalog` の `env` に自分の探し方を渡します。設定は同じものが使えます。
@@ -95,7 +95,7 @@ vendor 本来の接続先を使う provider が1つと、role が1つです。
 は、vendor の SDK が自分の環境変数を読みます。そのため、shell の外でも使う設定には、鍵を名前で
 書いてください（`"apiKey": "{env:OPENAI_API_KEY}"`）。
 
-## 設定を重ねる
+## 設定を重ねる {#layering-configs}
 
 `mergeConfigs` は、設定を重ねます。表は名前ごとに重ね、それ以外は後の値で置き換えます。
 
@@ -105,7 +105,7 @@ vendor 本来の接続先を使う provider が1つと、role が1つです。
 1. プロジェクトのファイル: 現在のディレクトリか、その上にある最も近い `ai-sdk-catalog.json`
 2. 引数で渡したファイル
 
-## 検証
+## 検証 {#validation}
 
 `createCatalog` は、設定を最初に検証します。すべての provider と route について、role が指しているか
 どうかにかかわらず、gateway の形に `baseURL` があること、その形を `route` が受け取れること

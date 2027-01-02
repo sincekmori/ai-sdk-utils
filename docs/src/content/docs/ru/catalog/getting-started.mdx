@@ -1,0 +1,133 @@
+---
+title: Начало работы
+description: Установите ai-sdk-catalog и обратитесь к первой модели через роль.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+С `ai-sdk-catalog` приложение не знает, где находятся его модели.
+Оно сообщает, с какими вендорами умеет работать, и запрашивает модели по **роли** (`"chat"`, `"fast"`).
+Какие есть провайдеры, как шлюз строит свои URL и на какую модель указывает роль, — это данные в файле конфигурации, поэтому та же сборка переходит на другой эндпоинт сменой конфигурации, а не кода.
+
+## Установка {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai` — это peer-зависимость.
+Пакеты `@ai-sdk/*` — это вендоры, которых должно поддерживать ваше приложение; добавьте по одному пакету на каждого.
+
+## Напишите файл конфигурации {#write-a-config-file}
+
+В минимальной полезной конфигурации один провайдер и одна роль:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+Провайдер — это одно место, где доступны модели.
+`"openai": {}` — это собственный эндпоинт вендора с ключом, который SDK вендора использует по умолчанию (`OPENAI_API_KEY`).
+Роль указывает на модель по её адресу, `provider:model`.
+Строка `$schema` необязательна: с ней редактор проверяет файл и предлагает автодополнение.
+Полный обзор — в [руководстве по файлу конфигурации](../configuration/), а описание каждого поля — в [справочнике по конфигурации](../reference/).
+
+## Используйте конфигурацию {#use-it}
+
+Передайте конфигурацию и вендоров, которые есть в приложении.
+`loadConfig` находит и читает `ai-sdk-catalog.json` проекта, а `createCatalog` проверяет его:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai` — это стандартный провайдер AI SDK.
+`ai("chat")` принимает роль, `ai("openai:gpt-6-astra")` — адрес, а `ai.embeddingModel(...)` и `ai.imageModel(...)` работают так же.
+
+- `vendors` перечисляет, с чем умеет работать приложение, под теми именами, которые использует `vendor` в конфигурации.
+  Укажите каждого вендора, которого должно поддерживать приложение: именно это позволяет перевести его на другой эндпоинт одной лишь конфигурацией.
+- `requiredRoles` называет роли, от которых зависит приложение, поэтому конфигурация, в которой какой-то из них нет, отклоняется при запуске, а не при первом вызове.
+- При неверных входных данных выбрасывается одна понятная ошибка, в которой перечислены все проблемы с путём к каждой.
+
+Пока модель не запрошена, ничего не происходит: ни один ключ не читается и ни один вендор не затрагивается.
+Поэтому в конфигурации могут быть провайдеры, которые это приложение никогда не использует.
+
+Сама функция `createCatalog` принимает обычный объект и никогда не обращается к файловой системе, поэтому в браузере вы передаёте ей конфигурацию, откуда бы вы её ни получили.
+
+`ai.describe("chat")` возвращает то, что конфигурация говорит о модели, стоящей за ролью: её адрес, вендора, настройки вызова по умолчанию и цену.
+`ai.providers()`, `ai.roles()` и `ai.configuredModels("openai")` перечисляют то, что названо в конфигурации, — для экрана настроек или списка выбора модели.
+Чтобы использовать модель, называть её в конфигурации не нужно, поэтому последний метод возвращает то, что говорит конфигурация (модели, перечисленные в `models`, а затем те, на которые указывает только роль), а не всё, что предоставляет провайдер.
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) — это готовый экран настроек для приложений на React и Tauri.
+
+## Меняйте эндпоинт через конфигурацию {#switch-endpoints-with-the-config}
+
+Вот то же приложение за шлюзом.
+Отличается только конфигурация: этот файл заменяет `ai-sdk-catalog.json`, показанный выше.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## Что дальше {#next-steps}
+
+- Изучите конфигурацию целиком, от одного провайдера до шлюза с API нескольких вендоров, в [руководстве по файлу конфигурации](../configuration/).
+- Найдите любое поле в [справочнике по конфигурации](../reference/), созданном из JSON Schema самого пакета.

@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: مكتبات مرافقة لـ Vercel AI SDK.
+template: splash
+hero:
+  tagline: مكتبات مرافقة لـ Vercel AI SDK.
+  actions:
+    - text: البدء مع ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: left-arrow
+    - text: العرض على GitHub
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## الحزم {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    صِف مزوّدي AI SDK وبنية عناوين URL في البوابات والأدوار في ملف تهيئة واحد، واحصل في المقابل على مزوّد قياسي، فيصل التطبيق إلى نقطة نهاية أخرى بتغيير تهيئته لا شيفرته.
+    [ابدأ من هنا](catalog/getting-started/) أو انتقل إلى [مرجع التهيئة](catalog/reference/).
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    شاشة الإعدادات للتطبيقات التي تستخدم `ai-sdk-catalog`: يضيف المستخدم مزوّدًا ويختار نموذجًا لكل مهمة يؤديها التطبيق.
+    وهي مكوّن React، مع إضافة Tauri لملف التهيئة والمفاتيح.
+    راجع ملف [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) الخاص بها.
+  </Card>
+  <Card title="المزيد لاحقًا" icon="rocket">
+    ستُضاف هنا مع الوقت وثائق الحزم الأخرى في الـ monorepo.
+    وحتى ذلك الحين، راجع ملفات README الخاصة بها على [GitHub](https://github.com/sincekmori/ai-sdk-utils).
+  </Card>
+</CardGrid>

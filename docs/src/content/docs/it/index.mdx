@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: Librerie complementari per il Vercel AI SDK.
+template: splash
+hero:
+  tagline: Librerie complementari per il Vercel AI SDK.
+  actions:
+    - text: Inizia con ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: Vedi su GitHub
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Pacchetti {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    Descrivi i provider dell'AI SDK, la struttura dei gateway e i ruoli in un unico file di configurazione e ottieni in cambio un provider standard: così un'app raggiunge un altro endpoint cambiando la configurazione, non il codice.
+    [Inizia](catalog/getting-started/) o passa direttamente al [riferimento della configurazione](catalog/reference/).
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    La schermata delle impostazioni per le app che usano `ai-sdk-catalog`: l'utente aggiunge un provider e sceglie un modello per ogni cosa che l'app fa.
+    Un componente React, con un plugin Tauri per il file di configurazione e le chiavi.
+    Vedi il suo [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme).
+  </Card>
+  <Card title="Altro in arrivo" icon="rocket">
+    La documentazione degli altri pacchetti del monorepo verrà aggiunta qui nel tempo.
+    Fino ad allora, consulta i loro README su [GitHub](https://github.com/sincekmori/ai-sdk-utils).
+  </Card>
+</CardGrid>

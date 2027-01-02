@@ -10,7 +10,7 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 があるか、gateway の URL がどういう形か、role がどのモデルを指すかは、設定ファイルに書くデータです。
 そのため、同じビルドのまま、コードではなく設定を変えるだけで別の接続先を使えます。
 
-## インストール
+## インストール {#install}
 
 <Tabs syncKey="pkg">
 <TabItem label="npm">
@@ -37,7 +37,7 @@ bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
 
 `ai` は peer dependency です。`@ai-sdk/*` のパッケージは、アプリが対応する vendor ごとに追加します。
 
-## 設定ファイルを書く
+## 設定ファイルを書く {#write-a-config-file}
 
 最小の設定は、provider 1つと role 1つです。
 
@@ -59,7 +59,7 @@ provider は、モデルにつなぐ1つの場所です。`"openai": {}` は、v
 全体の説明は[設定ファイルガイド](../configuration/)、各フィールドは[設定リファレンス](../reference/)を
 参照してください。
 
-## 使う
+## 使う {#use-it}
 
 設定と、アプリが持っている vendor を渡します。
 `loadConfig` がプロジェクトの `ai-sdk-catalog.json` を探して読み、`createCatalog` が検証します。
@@ -104,7 +104,7 @@ const { text } = await generateText({
 provider が提供するすべてではありません。
 [`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) は、React と Tauri のアプリですぐに使える設定画面です。
 
-## 設定で接続先を切り替える
+## 設定で接続先を切り替える {#switch-endpoints-with-the-config}
 
 同じアプリを、gateway を通して使う場合です。
 違うのは設定だけで、このファイルを上の `ai-sdk-catalog.json` の代わりに置きます。
@@ -131,7 +131,7 @@ provider が提供するすべてではありません。
 }
 ```
 
-## 次のステップ
+## 次のステップ {#next-steps}
 
 - provider 1つの設定から、複数の vendor の API を持つ gateway までを、[設定ファイルガイド](../configuration/)
   で順に説明しています。

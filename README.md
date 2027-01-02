@@ -12,7 +12,9 @@ A monorepo of small companion libraries for the [Vercel AI SDK](https://ai-sdk.d
 
 The Tauri plugin is a Rust crate, [`tauri-plugin-ai-sdk-catalog`](packages/catalog-settings/plugin), published to crates.io.
 
-The [documentation site](https://sincekmori.github.io/ai-sdk-utils/) has guides and a configuration reference for `ai-sdk-catalog`, in English and Japanese.
+The [documentation site](https://sincekmori.github.io/ai-sdk-utils/) has guides and a configuration reference for `ai-sdk-catalog`, in 19 languages.
+Each language has its own path (`/en/`, `/ja/`, ...), and a path without one sends the reader on to the language their browser asks for.
+The languages are listed in [`docs/src/locales.ts`](docs/src/locales.ts); the words of each are in `docs/src/content/docs/<code>/` and `docs/scripts/reference/<code>.json`.
 
 ## Development
 

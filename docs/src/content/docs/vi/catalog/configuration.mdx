@@ -1,0 +1,107 @@
+---
+title: Tệp cấu hình
+description: Giải thích tệp cấu hình của ai-sdk-catalog, từ một nhà cung cấp cho đến một gateway có API của nhiều vendor.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+Một cấu hình có hai phần: `providers`, những nơi để truy cập các mô hình, và `roles`, những tên mà ứng dụng của bạn yêu cầu.
+Cấu hình chỉ là dữ liệu thuần túy, nên có thể là một tệp JSON hoặc một object được tạo trong mã.
+
+Chỉ có một loại nhà cung cấp.
+Nhà cung cấp cho biết **vendor** nào giao tiếp với nó và nó nằm ở đâu; nếu không khai báo gì thêm, đó là endpoint của chính vendor.
+Nhà cung cấp nằm sau một gateway sẽ bổ sung cấu trúc URL của gateway, và khi API của nhiều vendor cùng nằm sau một endpoint, mỗi API có một mục trong `routes`.
+
+`vendor` của nhà cung cấp là một tên trong `vendors` mà ứng dụng của bạn truyền cho `createCatalog`.
+Cấu hình không bao giờ nêu tên gói: có những vendor nào là việc của ứng dụng, còn mọi thứ khác là việc của cấu hình.
+
+Các ví dụ dưới đây là những ví dụ có sẵn trong repository tại [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples) và được nhúng vào đây trực tiếp từ repository, nên không bao giờ sai lệch so với các tệp đã được kiểm thử.
+Chỉ có giá trị `$schema` được viết lại thành đường dẫn `./node_modules/ai-sdk-catalog/schema.json` mà bạn sẽ dùng trong dự án của mình.
+
+## Tối thiểu {#minimal}
+
+Một nhà cung cấp tại endpoint của chính vendor và một vai trò.
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- Nhà cung cấp này có tên `openai` và không khai báo `vendor`, nên vendor của nó là vendor có cùng tên.
+  Vì không có `baseURL` và cũng không có `apiKey`, endpoint của chính vendor và khóa mặc định của SDK của vendor (`OPENAI_API_KEY`) được sử dụng.
+- `roles.chat` là tên ổn định mà ứng dụng của bạn dùng.
+  Tên này trỏ đến một mô hình bằng địa chỉ của mô hình đó, `provider:model`, được tách tại dấu `:` đầu tiên.
+- Không có mô hình nào được liệt kê.
+  Chỉ cần liệt kê một mô hình khi có điều cần khai báo về nó.
+
+## Tiêu chuẩn {#standard}
+
+Nhiều nhà cung cấp, cài đặt gọi mặc định và một máy chủ cục bộ dùng API của OpenAI (Ollama).
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- `settings` của nhà cung cấp `openai` là cài đặt gọi mặc định cho mọi mô hình của nhà cung cấp này; `gpt-6-luna` ghi đè `temperature` cho riêng mình.
+  Các cài đặt được gắn sẵn vào mô hình và vẫn có thể được ghi đè trong từng lần gọi.
+- `ollama` là một nhà cung cấp có tên riêng với `vendor` là `openai`: cùng một vendor nhưng ở một `baseURL` khác.
+  `api` của nó là `chat` vì máy chủ này dùng Chat Completions, trong khi mặc định của chính vendor là Responses API.
+  `api` là tên của một phương thức trên nhà cung cấp (provider) do vendor tạo ra.
+- Nhà cung cấp có `baseURL` mà không có `apiKey` sẽ được truyền một khóa rỗng.
+  Trong trường hợp đó, SDK của vendor không bao giờ được phép tự quay về dùng biến môi trường của riêng nó.
+
+## Nâng cao {#advanced}
+
+Mọi thứ ở trên, cộng thêm `options`, một vai trò có cài đặt riêng và gateway của riêng bạn.
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- `openai` khai báo `options`: những gì chỉ hàm factory của vendor đó nhận (`organization`) được truyền tiếp nguyên trạng.
+- `fireworks` được viết giống như `ollama` ở trên.
+  Đây là máy chủ được host sẵn nên có khóa.
+- `roles.review` là một vai trò được viết dưới dạng object: `model` là địa chỉ, còn `settings` là cài đặt gọi mặc định của vai trò đó, được đặt chồng lên cài đặt của nhà cung cấp và của mô hình.
+  Các cài đặt này được áp dụng khi mô hình được yêu cầu theo vai trò đó.
+- `acme` là một nhà cung cấp nằm sau một **gateway**: một `baseURL` và một khóa, phía sau là API của nhiều vendor.
+  Mỗi API là một mục trong `routes`; mục này kế thừa các trường của nhà cung cấp và ghi đè những trường mà nó khai báo.
+  Vendor của một route là `vendor` của route đó, hoặc là tên của route (`google`), nên cùng một vendor có thể xuất hiện hai lần dưới hai tên (`claude-eu`, `claude-us`).
+- `path` cho biết mô hình nằm ở đâu bên dưới `baseURL`.
+  `{model}` thay cho tên của mô hình.
+  Với vendor có URL riêng kết thúc bằng `{model}:{method}` (Google), đường dẫn cũng phải chứa `{method}`, còn `methods` cho biết tên mà gateway dùng cho các phương thức của vendor.
+  Việc này do hàm [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) của gói thực hiện, và các trường này chính là các tùy chọn của hàm đó.
+- `headers` và `query` thêm những gì gateway cần trong mọi yêu cầu.
+  `{env:NAME}` thay cho một giá trị được tra cứu theo tên mỗi khi một mô hình của nhà cung cấp được yêu cầu.
+  Cách viết này dùng được trong `baseURL`, `apiKey`, `headers`, `query` và `options`, kể cả bên trong một chuỗi dài hơn, chẳng hạn `Bearer {env:ACME_API_KEY}`.
+- Khi có nhiều route, mỗi mô hình được liệt kê trong `models` cùng với `route` phục vụ nó.
+  `slug` là tên của mô hình trong URL của gateway khi tên đó khác với ID của mô hình, còn `as` (không dùng ở đây) là ID được truyền cho SDK của vendor khi mô hình mang một tên khác trong cấu hình.
+
+## Thông tin bí mật {#secrets}
+
+Theo mặc định, `{env:NAME}` là một biến môi trường.
+Ứng dụng không nhận được biến môi trường (ứng dụng desktop, trang web) truyền hàm tra cứu của riêng mình qua tùy chọn `env` của `createCatalog`, và cùng một cấu hình vẫn hoạt động ở đó.
+
+Cũng có thể ghi thẳng khóa vào cấu hình, nhưng khi đó bất kỳ ai đọc được tệp đều có được khóa.
+Màn hình cài đặt dựng sẵn, `ai-sdk-catalog-settings`, thay vào đó ghi `{env:NAME}` và [lưu khóa bên ngoài cấu hình](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
+
+Việc tra cứu này chỉ phục vụ `{env:NAME}`.
+Nhà cung cấp không có `apiKey` tại endpoint của chính vendor được giao lại cho SDK của vendor, vốn đọc biến môi trường của riêng nó, nên một cấu hình cần hoạt động bên ngoài shell phải nêu tên khóa của mình: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## Xếp chồng cấu hình {#layering-configs}
+
+`mergeConfigs` đặt các cấu hình chồng lên nhau: các object được gộp theo từng khóa của object, còn mọi thứ khác được thay bằng giá trị đến sau.
+
+Đối với các chương trình chạy trên máy của chính người dùng, `loadConfig` từ `ai-sdk-catalog/node` đọc các tệp theo thứ tự sau:
+
+1. tệp của dự án: tệp `ai-sdk-catalog.json` gần nhất, tại thư mục hiện tại hoặc ở cấp trên,
+2. các tệp được truyền cho hàm, nếu có.
+
+## Kiểm tra tính hợp lệ {#validation}
+
+`createCatalog` kiểm tra cấu hình ngay từ đầu.
+Với mọi nhà cung cấp và route, dù có vai trò nào trỏ đến hay không: cấu trúc URL của gateway phải có `baseURL` và phải là cấu trúc mà `route` chấp nhận (không có placeholder lạ trong `path`, không có `methods` mà thiếu `{method}`).
+Với mọi mô hình được liệt kê và mọi vai trò: nhà cung cấp của nó phải có mặt, `route` của nó phải tồn tại và phải xác định được route nào phục vụ nó.
+Mọi object đều được kiểm tra nghiêm ngặt (strict), nên một trường lạ hoặc viết sai chính tả sẽ không vượt qua bước kiểm tra thay vì bị âm thầm loại bỏ.
+Đầu vào không hợp lệ sẽ gây ra một lỗi dễ đọc, liệt kê mọi vấn đề kèm đường dẫn của từng vấn đề.
+
+Khóa `$schema` là tùy chọn và bị bỏ qua khi chạy; trỏ khóa này đến `./node_modules/ai-sdk-catalog/schema.json` (hoặc một URL CDN có ghi phiên bản) sẽ giúp trình soạn thảo kiểm tra và tự động hoàn thành các cấu hình JSON.
+Tài liệu theo từng trường được tạo từ schema đó là [tham chiếu cấu hình](../reference/).

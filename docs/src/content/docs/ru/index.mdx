@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: Вспомогательные библиотеки для Vercel AI SDK.
+template: splash
+hero:
+  tagline: Вспомогательные библиотеки для Vercel AI SDK.
+  actions:
+    - text: Начать работу с ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: Посмотреть на GitHub
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Пакеты {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    Опишите провайдеров AI SDK, схемы URL шлюзов и роли в одном файле конфигурации и получите стандартный провайдер: приложение переходит на другой эндпоинт сменой конфигурации, а не кода.
+    [Начните работу](catalog/getting-started/) или перейдите сразу к [справочнику по конфигурации](catalog/reference/).
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    Экран настроек для приложений, которые используют `ai-sdk-catalog`: пользователь добавляет провайдера и выбирает модель для каждой задачи приложения.
+    Это компонент React с плагином Tauri для файла конфигурации и ключей.
+    Смотрите его [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme).
+  </Card>
+  <Card title="Продолжение следует" icon="rocket">
+    Документация по другим пакетам монорепозитория будет постепенно появляться здесь.
+    А пока смотрите их файлы README на [GitHub](https://github.com/sincekmori/ai-sdk-utils).
+  </Card>
+</CardGrid>

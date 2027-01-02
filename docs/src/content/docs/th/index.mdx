@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: ไลบรารีเสริมสำหรับ Vercel AI SDK
+template: splash
+hero:
+  tagline: ไลบรารีเสริมสำหรับ Vercel AI SDK
+  actions:
+    - text: เริ่มต้นใช้งาน ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: right-arrow
+    - text: ดูบน GitHub
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## แพ็กเกจ {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    เขียนผู้ให้บริการของ AI SDK โครงสร้าง URL ของ gateway และบทบาทไว้ในไฟล์กำหนดค่าไฟล์เดียว แล้วรับผู้ให้บริการ (provider) มาตรฐานกลับมา แอปจึงเปลี่ยนไปใช้ endpoint อื่นได้ด้วยการเปลี่ยนการกำหนดค่า ไม่ใช่เปลี่ยนโค้ด
+    [เริ่มต้นใช้งาน](catalog/getting-started/) หรือข้ามไปที่[ข้อมูลอ้างอิงการกำหนดค่า](catalog/reference/)
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    หน้าจอการตั้งค่าสำหรับแอปที่ใช้ `ai-sdk-catalog` ผู้ใช้เพิ่มผู้ให้บริการ แล้วเลือกโมเดลสำหรับแต่ละสิ่งที่แอปทำ
+    เป็นคอมโพเนนต์ React พร้อมปลั๊กอิน Tauri สำหรับจัดการไฟล์กำหนดค่าและคีย์
+    ดู [README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) ของแพ็กเกจนี้
+  </Card>
+  <Card title="จะมีเพิ่มเติม" icon="rocket">
+    เอกสารของแพ็กเกจอื่นใน monorepo จะทยอยเพิ่มไว้ที่นี่
+    ระหว่างนี้ดูได้จาก README ของแต่ละแพ็กเกจบน [GitHub](https://github.com/sincekmori/ai-sdk-utils)
+  </Card>
+</CardGrid>

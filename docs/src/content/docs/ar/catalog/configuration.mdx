@@ -1,0 +1,107 @@
+---
+title: ملف التهيئة
+description: شرح ملف تهيئة ai-sdk-catalog، من مزوّد واحد إلى بوابة تضم واجهات API لعدة vendors.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+للتهيئة جزآن: `providers`، وهي الأماكن التي يُوصَل إلى النماذج عندها، و`roles`، وهي الأسماء التي يطلبها تطبيقك.
+وهي بيانات عادية، فيمكن أن تكون ملف JSON أو كائنًا يُبنى في الشيفرة.
+
+هناك نوع واحد من المزوّدين.
+يحدّد المزوّد أيّ **vendor** يتولّى التخاطب معه وأين يقع؛ وإن تُرك ذلك دون تحديد، فهو نقطة النهاية الخاصة بالـ vendor نفسه.
+ويضيف المزوّد الذي يقع وراء بوابة بنية عناوين URL الخاصة بالبوابة، وعندما توجد واجهات API لعدة vendors وراء نقطة نهاية واحدة، يكون لكل منها مُدخَل تحت `routes`.
+
+قيمة `vendor` في المزوّد هي اسم من `vendors` التي يمرّرها تطبيقك إلى `createCatalog`.
+ولا تذكر التهيئة اسم أي حزمة أبدًا: تحديد الـ vendors الموجودة شأن التطبيق، وكل ما عدا ذلك شأن التهيئة.
+
+الأمثلة أدناه هي نفسها الموجودة في المستودع تحت [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples)، وهي مضمّنة هنا مباشرةً من المستودع، فلا تختلف أبدًا عن الملفات المختبَرة.
+ولا يُعدَّل سوى مؤشّر `$schema`، إذ يصبح المسار `./node_modules/ai-sdk-catalog/schema.json` الذي ستستخدمه في مشروعك.
+
+## الحد الأدنى {#minimal}
+
+مزوّد واحد عند نقطة النهاية الخاصة بالـ vendor، ودور واحد.
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- اسم المزوّد `openai` ولا يذكر `vendor`، فالـ vendor الخاص به هو الذي يحمل هذا الاسم.
+  وبما أنه لا يوجد `baseURL` ولا `apiKey`، تُستخدم نقطة النهاية الخاصة بالـ vendor نفسه والمفتاح الافتراضي لحزمة SDK الخاصة به (`OPENAI_API_KEY`).
+- الاسم الثابت الذي يستخدمه تطبيقك هو `roles.chat`.
+  ويشير إلى نموذج بعنوانه، `provider:model`، الذي يُقسَم عند أول `:`.
+- لا يُذكر أي نموذج.
+  فلا يلزم ذكر نموذج إلا لقول شيء عنه.
+
+## التهيئة القياسية {#standard}
+
+عدة مزوّدين، وإعدادات استدعاء افتراضية، وخادم محلي يتخاطب بواجهة API الخاصة بـ OpenAI (Ollama).
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- الحقل `settings` في المزوّد `openai` هو إعدادات الاستدعاء الافتراضية لكل نماذجه؛ ويتجاوز `gpt-6-luna` قيمة `temperature` لنفسه.
+  تُثبَّت الإعدادات في النموذج، ويبقى بالإمكان تجاوزها في كل استدعاء.
+- المزوّد `ollama` له اسمه الخاص وقيمة `vendor` فيه هي `openai`: أي الـ vendor نفسه عند `baseURL` آخر.
+  وقيمة `api` فيه هي `chat` لأن الخادم يتخاطب بـ Chat Completions، بينما الافتراضي لدى الـ vendor نفسه هو Responses API.
+  وقيمة `api` هي اسم method في المزوّد الخاص بالـ vendor.
+- المزوّد الذي له `baseURL` وليس له `apiKey` يُسلَّم مفتاحًا فارغًا.
+  ولا تُترك حزمة SDK الخاصة بالـ vendor في هذه الحالة أبدًا لتلجأ إلى متغيّر البيئة الخاص بها.
+
+## التهيئة المتقدمة {#advanced}
+
+كل ما سبق، إضافةً إلى `options`، ودور له إعداداته الخاصة، وبوابتك الخاصة.
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- يذكر `openai` الحقل `options`: ما لا تأخذه إلا دالة factory الخاصة بذلك الـ vendor (`organization`) يُمرَّر كما هو.
+- يُكتب `fireworks` مثل `ollama` أعلاه.
+  وهو خادم مستضاف، ولذلك له مفتاح.
+- الدور `roles.review` مكتوب في صورة جدول: `model` هو العنوان، و`settings` هي إعدادات الاستدعاء الافتراضية لذلك الدور، وتوضع فوق إعدادات المزوّد والنموذج.
+  وتُطبَّق عندما يُطلب النموذج بذلك الدور.
+- المزوّد `acme` يقع وراء **بوابة** (gateway): `baseURL` واحد ومفتاح واحد، ووراءهما واجهات API لعدة vendors.
+  وكل منها مُدخَل تحت `routes`، يرث حقول المزوّد ويتجاوز الحقول التي يذكرها.
+  والـ vendor الخاص بالـ route هو قيمة `vendor` فيه، أو اسمه (`google`)، ولذلك يمكن أن يظهر الـ vendor نفسه مرتين باسمين (`claude-eu` و`claude-us`).
+- يحدّد `path` مكان النموذج تحت `baseURL`.
+  ويمثّل `{model}` اسم النموذج.
+  وعندما تنتهي عناوين URL الخاصة بالـ vendor نفسه بـ `{model}:{method}` (Google)، يذكر المسار `{method}` أيضًا، ويعطي `methods` أسماء البوابة للـ methods الخاصة بالـ vendor.
+  تنجز هذا العمل دالة [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) في الحزمة، وهذه الحقول هي خياراتها.
+- يضيف `headers` و`query` ما تحتاجه البوابة في كل طلب.
+  ويمثّل `{env:NAME}` قيمة يُبحث عنها بالاسم في كل مرة يُطلب فيها نموذج من المزوّد.
+  ويعمل في `baseURL` و`apiKey` و`headers` و`query` و`options`، وداخل سلسلة نصية أطول أيضًا، مثل `Bearer {env:ACME_API_KEY}`.
+- عند وجود عدة routes، يُذكر كل نموذج تحت `models` مع الـ `route` الذي يخدمه.
+  والحقل `slug` هو اسم النموذج في عنوان URL الخاص بالبوابة عندما يختلف عن معرّفه، والحقل `as` (غير مستخدم هنا) هو المعرّف الذي يُعطى لحزمة SDK الخاصة بالـ vendor عندما يحمل النموذج اسمًا آخر في التهيئة.
+
+## الأسرار {#secrets}
+
+يكون `{env:NAME}` افتراضيًا متغيّر بيئة.
+والتطبيق الذي لا يحصل على متغيّرات بيئة (تطبيق سطح مكتب أو صفحة ويب) يمرّر دالة البحث الخاصة به عبر الخيار `env` في `createCatalog`، وتعمل التهيئة نفسها هناك.
+
+يمكن أيضًا كتابة المفتاح في التهيئة كما هو، لكن عندئذٍ يحصل على المفتاح كل من يستطيع قراءة الملف.
+أما شاشة الإعدادات الجاهزة، `ai-sdk-catalog-settings`، فتكتب `{env:NAME}` بدلًا منه و[تخزّن المفتاح خارج التهيئة](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
+
+لا تخدم دالة البحث إلا `{env:NAME}`.
+والمزوّد الذي ليس له `apiKey` عند نقطة النهاية الخاصة بالـ vendor يُترك لحزمة SDK الخاصة بالـ vendor، وهي تقرأ متغيّر البيئة الخاص بها، ولذلك فإن التهيئة التي يُراد أن تعمل خارج shell تسمّي مفتاحها: `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## تراكب التهيئات {#layering-configs}
+
+تضع `mergeConfigs` التهيئات بعضها فوق بعض: تُدمج الجداول مفتاحًا بمفتاح، وفي ما عدا ذلك تحلّ القيمة اللاحقة محل السابقة.
+
+للبرامج التي تعمل على جهاز المستخدم نفسه، تقرأ `loadConfig` من `ai-sdk-catalog/node` الملفات بهذا الترتيب:
+
+1. ملف المشروع: أقرب `ai-sdk-catalog.json` في المجلد الحالي أو فوقه،
+2. أي ملفات تُمرَّر إليها.
+
+## التحقّق من الصحة {#validation}
+
+تتحقّق `createCatalog` من صحة التهيئة مسبقًا.
+ولكل مزوّد ولكل route، سواء أشار إليه دور أم لا، تتحقّق من أن بنية البوابة لها `baseURL` ومن أنها بنية تقبلها `route` (لا placeholder غير معروف في `path`، ولا `methods` من دون `{method}`).
+ولكل نموذج مذكور ولكل دور، تتحقّق من أن مزوّده موجود، ومن أن الـ `route` الخاص به موجود، ومن أنه يمكن تحديد الـ route الذي يخدمه.
+كل كائن صارم (strict)، ولذلك يُفشل الحقل غير المعروف أو المكتوب خطأً عملية التحقّق بدلًا من أن يُسقَط بصمت.
+والمدخلات غير الصالحة تطرح خطأً مقروءًا يسرد كل المشكلات مع مسار كل منها.
+
+المفتاح `$schema` اختياري ويُتجاهَل وقت التشغيل؛ وتوجيهه إلى `./node_modules/ai-sdk-catalog/schema.json` (أو إلى عنوان URL على CDN بإصدار محدّد) يمنحك التحقّق والإكمال التلقائي في المحرّر للتهيئات المكتوبة بتنسيق JSON.
+أما الوثائق المفصّلة حقلًا بحقل والمولَّدة من ذلك الـ schema فهي [مرجع التهيئة](../reference/).

@@ -1,0 +1,133 @@
+---
+title: بدء الاستخدام
+description: ثبّت ai-sdk-catalog وصِل إلى أول نموذج لك من خلال دور.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+مع `ai-sdk-catalog` لا يعرف التطبيق أين توجد نماذجه.
+فهو يحدّد الـ vendors التي يستطيع التخاطب معها، ويطلب النماذج حسب **الدور** (`"chat"` و`"fast"`).
+أما المزوّدون الموجودون، وطريقة ترتيب البوابة لعناوين URL الخاصة بها، والنموذج الذي يشير إليه كل دور، فكلها بيانات في ملف تهيئة، ولذلك تصل النسخة المبنية نفسها إلى نقطة نهاية أخرى بتغيير تهيئتها لا شيفرتها.
+
+## التثبيت {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+الحزمة `ai` هي peer dependency.
+أما حزم `@ai-sdk/*` فهي الـ vendors التي يُفترض أن يدعمها تطبيقك؛ أضف حزمة لكل منها.
+
+## كتابة ملف التهيئة {#write-a-config-file}
+
+أصغر تهيئة مفيدة فيها مزوّد واحد ودور واحد:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+المزوّد هو مكان واحد يُوصَل إلى النماذج عنده.
+ويعني `"openai": {}` نقطة النهاية الخاصة بالـ vendor نفسه مع المفتاح الافتراضي لحزمة SDK الخاصة به (`OPENAI_API_KEY`).
+ويشير الدور إلى نموذج بعنوانه، `provider:model`.
+سطر `$schema` اختياري: بوجوده يتحقّق محرّرك من صحة الملف ويقدّم الإكمال التلقائي فيه.
+راجع [دليل ملف التهيئة](../configuration/) للجولة الكاملة و[مرجع التهيئة](../reference/) للاطلاع على كل الحقول.
+
+## الاستخدام {#use-it}
+
+مرّر التهيئة والـ vendors المتوفرة في تطبيقك.
+تعثر `loadConfig` على ملف `ai-sdk-catalog.json` الخاص بالمشروع وتقرؤه، وتتحقّق `createCatalog` من صحته:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+الكائن `ai` مزوّد AI SDK قياسي.
+يأخذ `ai("chat")` دورًا، ويأخذ `ai("openai:gpt-6-astra")` عنوانًا، ويعمل `ai.embeddingModel(...)` و`ai.imageModel(...)` بالطريقة نفسها.
+
+- يسرد `vendors` ما يستطيع التطبيق التخاطب معه، بالاسم الذي يستخدمه الحقل `vendor` في التهيئة.
+  اذكر كل vendor يُفترض أن يدعمه التطبيق: فهذا ما يتيح للتهيئة وحدها نقله إلى نقطة نهاية أخرى.
+- يسمّي `requiredRoles` الأدوار التي يعتمد عليها التطبيق، فتُرفض التهيئة التي ينقصها أحد هذه الأدوار عند بدء التشغيل بدلًا من رفضها عند أول استدعاء.
+- المدخلات غير الصالحة تطرح خطأً واحدًا مقروءًا يسرد كل المشكلات مع مسار كل منها.
+
+لا يحدث شيء إلى أن يُطلب نموذج: لا يُقرأ أي مفتاح ولا يُستخدم أي vendor.
+ولذلك يمكن أن تحتوي التهيئة على مزوّدين لا يستخدمهم هذا التطبيق أبدًا.
+
+أما `createCatalog` نفسها فتأخذ كائنًا عاديًا ولا تلمس نظام الملفات أبدًا، ولذلك تسلّمها في المتصفح تهيئة من أي مكان حصلت عليها منه.
+
+يعيد `ai.describe("chat")` ما تقوله التهيئة عن النموذج الذي وراء الدور: عنوانه، والـ vendor الخاص به، وإعدادات الاستدعاء الافتراضية، وسعره.
+وتسرد `ai.providers()` و`ai.roles()` و`ai.configuredModels("openai")` ما تسمّيه التهيئة، لاستخدامه في شاشة إعدادات أو في أداة لاختيار النماذج.
+لا يلزم ذكر النموذج في التهيئة كي يُستخدم، ولذلك تعطي الأخيرة ما تقوله التهيئة (النماذج المذكورة تحت `models`، ثم النماذج التي لا يشير إليها إلا دور)، لا كل ما يقدّمه المزوّد.
+وتُعد [`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) شاشة إعدادات جاهزة لتطبيقات React وTauri.
+
+## تبديل نقاط النهاية عبر التهيئة {#switch-endpoints-with-the-config}
+
+هذا هو التطبيق نفسه وراء بوابة.
+لا تختلف إلا التهيئة: يحلّ هذا الملف محل `ai-sdk-catalog.json` أعلاه.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## الخطوات التالية {#next-steps}
+
+- خذ الجولة الكاملة في التهيئة، من مزوّد واحد إلى بوابة تضم واجهات API لعدة vendors، في [دليل ملف التهيئة](../configuration/).
+- ابحث عن أي حقل في [مرجع التهيئة](../reference/)، المولَّد من JSON Schema الخاص بالحزمة نفسها.

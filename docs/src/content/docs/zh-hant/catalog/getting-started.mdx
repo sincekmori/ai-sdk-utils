@@ -1,0 +1,133 @@
+---
+title: 開始使用
+description: 安裝 ai-sdk-catalog，並透過角色呼叫第一個模型。
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+使用 `ai-sdk-catalog` 時，應用程式不需要知道模型位於何處。
+它只要說明自己能與哪些廠商通訊，並依**角色**（`"chat"`、`"fast"`）請求模型。
+有哪些供應商、閘道如何安排 URL、角色指向哪個模型，都是設定檔中的資料，因此同一個建置只要變更設定、不必修改程式碼，就能連線到另一個端點。
+
+## 安裝 {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai` 是 peer dependency。
+`@ai-sdk/*` 套件對應應用程式打算支援的廠商，每個廠商各加入一個。
+
+## 撰寫設定檔 {#write-a-config-file}
+
+最小的實用設定包含一個供應商與一個角色：
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+供應商是一個可以取用模型的地方。
+`"openai": {}` 表示廠商自己的端點，並使用廠商 SDK 本身的預設金鑰（`OPENAI_API_KEY`）。
+角色以位址 `provider:model` 指向一個模型。
+`$schema` 這一行是選填的：有了它，編輯器就能驗證這個檔案並提供自動完成。
+完整說明請參閱[設定檔指南](../configuration/)，所有欄位請參閱[設定參考](../reference/)。
+
+## 使用 {#use-it}
+
+傳入設定以及應用程式擁有的廠商。
+`loadConfig` 會尋找並讀取專案的 `ai-sdk-catalog.json`，`createCatalog` 則會加以驗證：
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai` 是標準的 AI SDK 供應商（provider）。
+`ai("chat")` 接受角色，`ai("openai:gpt-6-astra")` 接受位址，`ai.embeddingModel(...)` 與 `ai.imageModel(...)` 的用法也相同。
+
+- `vendors` 列出應用程式能與之通訊的廠商，名稱就是設定的 `vendor` 所使用的名稱。
+  請列出應用程式打算支援的所有廠商：這樣只靠設定就能讓應用程式改用另一個端點。
+- `requiredRoles` 寫明應用程式所依賴的角色，因此缺少其中任一角色的設定會在啟動時就遭到拒絕，而不是等到第一次呼叫時。
+- 輸入無效時會拋出一個容易閱讀的錯誤，列出所有問題及其路徑。
+
+在請求模型之前，什麼事都不會發生：不會讀取任何金鑰，也不會用到任何廠商。
+因此，設定中可以包含這個應用程式從不使用的供應商。
+
+`createCatalog` 本身接受一般物件，絕不會存取檔案系統，因此在瀏覽器中，不論設定從何處取得，直接傳給它即可。
+
+`ai.describe("chat")` 會傳回設定中關於角色背後那個模型的資訊：位址、廠商、預設呼叫設定與價格。
+`ai.providers()`、`ai.roles()` 與 `ai.configuredModels("openai")` 會列出設定中寫明的名稱，可用於設定畫面或模型選擇器。
+模型不必在設定中寫明就能使用，因此最後一個方法提供的是設定中寫明的模型（先是 `models` 下列出的模型，接著是只有角色指向的模型），而不是供應商提供的所有模型。
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) 是現成的設定畫面，適用於 React 與 Tauri 應用程式。
+
+## 透過設定切換端點 {#switch-endpoints-with-the-config}
+
+以下是同一個應用程式位於閘道之後的情形。
+不同的只有設定：以這個檔案取代上面的 `ai-sdk-catalog.json`。
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## 後續步驟 {#next-steps}
+
+- 在[設定檔指南](../configuration/)中瞭解設定的全貌，從單一供應商到包含多家廠商 API 的閘道。
+- 在[設定參考](../reference/)中查詢任何欄位，這份參考是由套件本身的 JSON Schema 產生的。

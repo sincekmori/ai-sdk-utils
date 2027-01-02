@@ -1,0 +1,107 @@
+---
+title: Fichier de configuration
+description: Le fichier de configuration d'ai-sdk-catalog expliqué, d'un seul fournisseur à une passerelle avec les API de plusieurs vendors.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import advanced from "../../../../../../packages/catalog/examples/ai-sdk-catalog.advanced.json?raw";
+import minimal from "../../../../../../packages/catalog/examples/ai-sdk-catalog.minimal.json?raw";
+import standard from "../../../../../../packages/catalog/examples/ai-sdk-catalog.standard.json?raw";
+
+export const withUserSchemaPath = (raw) =>
+  raw.replace('"../schema.json"', '"./node_modules/ai-sdk-catalog/schema.json"');
+
+Une configuration comporte deux parties : `providers`, les endroits où les modèles sont accessibles, et `roles`, les noms que demande votre application.
+Ce sont de simples données : il peut donc s'agir d'un fichier JSON ou d'un objet construit dans le code.
+
+Il n'existe qu'une sorte de fournisseur.
+Il indique quel **vendor** lui parle et où il se trouve ; sans autre précision, c'est l'endpoint propre au vendor.
+Un fournisseur derrière une passerelle ajoute la structure des URL de la passerelle, et lorsque les API de plusieurs vendors se trouvent derrière un même endpoint, chacune reçoit une entrée sous `routes`.
+
+Le `vendor` d'un fournisseur est un nom parmi les `vendors` que votre application passe à `createCatalog`.
+La configuration ne nomme jamais de paquet : les vendors qui existent sont l'affaire de l'application, et tout le reste est celle de la configuration.
+
+Les exemples ci-dessous sont ceux fournis dans le dépôt sous [`packages/catalog/examples/`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog/examples) et sont intégrés ici directement depuis le dépôt : ils ne s'écartent donc jamais des fichiers testés.
+Seul le pointeur `$schema` est réécrit avec le chemin `./node_modules/ai-sdk-catalog/schema.json` que vous utiliseriez dans votre propre projet.
+
+## Minimal {#minimal}
+
+Un fournisseur à l'endpoint propre à son vendor, et un rôle.
+
+<Code code={withUserSchemaPath(minimal)} lang="json" title="ai-sdk-catalog.minimal.json" />
+
+- Le fournisseur se nomme `openai` et n'indique pas de `vendor` : son vendor est donc celui qui porte ce nom.
+  Sans `baseURL` ni `apiKey`, l'endpoint propre au vendor et la clé par défaut du SDK du vendor (`OPENAI_API_KEY`) sont utilisés.
+- `roles.chat` est le nom stable qu'utilise votre application.
+  Il pointe vers un modèle par son adresse, `provider:model`, séparée au premier `:`.
+- Aucun modèle n'est déclaré.
+  Un modèle n'a besoin de l'être que s'il y a quelque chose à en dire.
+
+## Standard {#standard}
+
+Plusieurs fournisseurs, des réglages d'appel par défaut et un serveur local qui parle l'API d'OpenAI (Ollama).
+
+<Code code={withUserSchemaPath(standard)} lang="json" title="ai-sdk-catalog.standard.json" />
+
+- Les `settings` du fournisseur `openai` sont les réglages d'appel par défaut de tous ses modèles ; `gpt-6-luna` redéfinit `temperature` pour lui-même.
+  Les réglages sont intégrés au modèle et peuvent toujours être redéfinis à chaque appel.
+- `ollama` est un fournisseur qui a son propre nom et dont le `vendor` est `openai` : le même vendor à une autre `baseURL`.
+  Son `api` est `chat` parce que le serveur parle Chat Completions, alors que le choix par défaut du vendor est la Responses API.
+  `api` est le nom d'une méthode de l'objet fournisseur du vendor.
+- Un fournisseur qui a une `baseURL` mais pas d'`apiKey` reçoit une clé vide.
+  Le SDK du vendor n'y est jamais laissé libre de se rabattre sur sa propre variable d'environnement.
+
+## Avancé {#advanced}
+
+Tout ce qui précède, plus `options`, un rôle avec ses propres réglages et votre propre passerelle.
+
+<Code code={withUserSchemaPath(advanced)} lang="json" title="ai-sdk-catalog.advanced.json" />
+
+- `openai` indique des `options` : ce que seule la fonction de création de ce vendor accepte (`organization`) est transmis tel quel.
+- `fireworks` s'écrit comme `ollama` ci-dessus.
+  C'est un serveur hébergé, il a donc une clé.
+- `roles.review` est un rôle écrit sous forme de table : `model` est l'adresse, et `settings` sont les réglages d'appel par défaut de ce rôle, superposés à ceux du fournisseur et du modèle.
+  Ils s'appliquent lorsque le modèle est demandé par ce rôle.
+- `acme` est un fournisseur derrière une **passerelle** : une seule `baseURL` et une seule clé, avec les API de plusieurs vendors derrière.
+  Chacune est une entrée sous `routes`, qui reprend les champs du fournisseur et remplace ceux qu'elle indique elle-même.
+  Le vendor d'une route est son `vendor`, ou à défaut son nom (`google`) : le même vendor peut donc apparaître deux fois sous deux noms (`claude-eu`, `claude-us`).
+- `path` indique où se trouve un modèle sous la `baseURL`.
+  `{model}` représente le nom du modèle.
+  Pour un vendor dont les propres URL se terminent par `{model}:{method}` (Google), le chemin nomme aussi `{method}`, et `methods` donne les noms que la passerelle attribue aux méthodes du vendor.
+  Le travail est fait par la fonction [`route`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog#without-a-config-route) du paquet, et ces champs en sont les options.
+- `headers` et `query` ajoutent ce dont la passerelle a besoin à chaque requête.
+  `{env:NAME}` représente une valeur recherchée par son nom chaque fois qu'un modèle du fournisseur est demandé.
+  Cela fonctionne dans `baseURL`, `apiKey`, `headers`, `query` et `options`, y compris à l'intérieur d'une chaîne plus longue, comme `Bearer {env:ACME_API_KEY}`.
+- Avec plusieurs routes, chaque modèle est déclaré sous `models` avec la `route` qui le sert.
+  `slug` est le nom du modèle dans l'URL de la passerelle lorsqu'il diffère de son identifiant, et `as` (non utilisé ici) est l'identifiant donné au SDK du vendor lorsque le modèle porte un autre nom dans la configuration.
+
+## Secrets {#secrets}
+
+Par défaut, `{env:NAME}` est une variable d'environnement.
+Une application qui n'en reçoit aucune (une application de bureau, une page web) passe sa propre fonction de recherche dans l'option `env` de `createCatalog`, et la même configuration y fonctionne.
+
+Une clé peut aussi être écrite telle quelle dans la configuration, mais quiconque peut lire le fichier possède alors la clé.
+L'écran de réglages prêt à l'emploi, `ai-sdk-catalog-settings`, écrit `{env:NAME}` à la place et [conserve la clé hors de la configuration](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#where-things-are-stored).
+
+La fonction de recherche ne sert que pour `{env:NAME}`.
+Un fournisseur sans `apiKey` à l'endpoint propre au vendor est laissé au SDK du vendor, qui lit sa propre variable d'environnement : une configuration censée fonctionner hors d'un shell nomme donc sa clé, `"apiKey": "{env:OPENAI_API_KEY}"`.
+
+## Superposer des configurations {#layering-configs}
+
+`mergeConfigs` superpose des configurations : les tables sont fusionnées clé par clé, et tout le reste est remplacé par la dernière valeur.
+
+Pour les programmes qui tournent sur la machine de l'utilisateur, `loadConfig` de `ai-sdk-catalog/node` lit les fichiers dans cet ordre :
+
+1. le fichier du projet : le `ai-sdk-catalog.json` le plus proche, dans le répertoire courant ou au-dessus,
+2. les fichiers éventuels qui lui sont passés.
+
+## Validation {#validation}
+
+`createCatalog` valide la configuration d'emblée.
+Pour chaque fournisseur et chaque route, qu'un rôle y pointe ou non : que la structure d'une passerelle a une `baseURL` et qu'elle est de celles que `route` accepte (pas de placeholder inconnu dans `path`, pas de `methods` sans `{method}`).
+Pour chaque modèle déclaré et chaque rôle : que son fournisseur est présent, que sa `route` existe et que l'on peut déterminer quelle route le sert.
+Chaque objet est strict : un champ inconnu ou mal orthographié fait donc échouer la validation au lieu d'être ignoré en silence.
+Une entrée non valide lève une erreur lisible qui énumère chaque problème avec son chemin.
+
+La clé `$schema` est facultative et ignorée à l'exécution ; la faire pointer vers `./node_modules/ai-sdk-catalog/schema.json` (ou une URL de CDN avec version) vous donne la validation et l'autocomplétion dans l'éditeur pour les configurations JSON.
+La documentation champ par champ générée à partir de ce schéma est la [référence de configuration](../reference/).

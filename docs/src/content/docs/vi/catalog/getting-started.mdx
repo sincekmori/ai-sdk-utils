@@ -1,0 +1,133 @@
+---
+title: Bắt đầu
+description: Cài đặt ai-sdk-catalog và gọi mô hình đầu tiên thông qua một vai trò.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+Với `ai-sdk-catalog`, ứng dụng không cần biết các mô hình của mình nằm ở đâu.
+Ứng dụng cho biết nó giao tiếp được với những vendor nào và yêu cầu mô hình theo **vai trò** (`"chat"`, `"fast"`).
+Có những nhà cung cấp nào, gateway bố trí URL ra sao và một vai trò trỏ đến mô hình nào đều là dữ liệu trong tệp cấu hình, nên cùng một bản build chuyển sang endpoint khác bằng cách đổi cấu hình chứ không phải đổi mã.
+
+## Cài đặt {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+`ai` là một peer dependency.
+Các gói `@ai-sdk/*` là những vendor mà ứng dụng của bạn dự định hỗ trợ; hãy thêm một gói cho mỗi vendor.
+
+## Viết tệp cấu hình {#write-a-config-file}
+
+Cấu hình nhỏ nhất mà vẫn hữu ích có một nhà cung cấp và một vai trò:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+Mỗi nhà cung cấp là một nơi để truy cập các mô hình.
+`"openai": {}` là endpoint của chính vendor, dùng khóa mặc định của SDK của vendor (`OPENAI_API_KEY`).
+Vai trò trỏ đến một mô hình bằng địa chỉ của mô hình đó, `provider:model`.
+Dòng `$schema` là tùy chọn: khi có dòng này, trình soạn thảo của bạn sẽ kiểm tra và tự động hoàn thành nội dung tệp.
+Xem [hướng dẫn về tệp cấu hình](../configuration/) để tìm hiểu đầy đủ và [tham chiếu cấu hình](../reference/) để tra cứu mọi trường.
+
+## Sử dụng {#use-it}
+
+Hãy truyền vào cấu hình và các vendor mà ứng dụng của bạn có.
+`loadConfig` tìm và đọc tệp `ai-sdk-catalog.json` của dự án, còn `createCatalog` kiểm tra tính hợp lệ của nó:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+`ai` là một nhà cung cấp (provider) tiêu chuẩn của AI SDK.
+`ai("chat")` nhận một vai trò, `ai("openai:gpt-6-astra")` nhận một địa chỉ, còn `ai.embeddingModel(...)` và `ai.imageModel(...)` hoạt động theo cùng cách đó.
+
+- `vendors` liệt kê những gì ứng dụng giao tiếp được, theo tên mà `vendor` trong cấu hình sử dụng.
+  Hãy liệt kê mọi vendor mà ứng dụng dự định hỗ trợ: nhờ vậy, chỉ riêng cấu hình cũng đủ để chuyển ứng dụng sang endpoint khác.
+- `requiredRoles` nêu tên các vai trò mà ứng dụng phụ thuộc vào, nên một cấu hình thiếu vai trò nào đó sẽ bị từ chối ngay khi khởi động thay vì ở lần gọi đầu tiên.
+- Đầu vào không hợp lệ sẽ gây ra một lỗi duy nhất, dễ đọc, liệt kê mọi vấn đề kèm đường dẫn của từng vấn đề.
+
+Không có gì xảy ra cho đến khi một mô hình được yêu cầu: không khóa nào được đọc và không vendor nào bị đụng đến.
+Vì vậy, cấu hình có thể chứa những nhà cung cấp mà ứng dụng này không bao giờ dùng.
+
+Bản thân `createCatalog` nhận một object thuần túy và không bao giờ đụng đến hệ thống tệp, nên trong trình duyệt, bạn truyền cho nó cấu hình lấy từ bất kỳ đâu.
+
+`ai.describe("chat")` trả về những gì cấu hình cho biết về mô hình đứng sau một vai trò: địa chỉ, vendor, cài đặt gọi mặc định và giá.
+`ai.providers()`, `ai.roles()` và `ai.configuredModels("openai")` liệt kê những gì cấu hình nêu tên, để dùng cho màn hình cài đặt hoặc bộ chọn mô hình.
+Một mô hình không cần được nêu tên vẫn dùng được, nên hàm cuối cùng trả về những gì cấu hình cho biết (các mô hình được liệt kê trong `models`, rồi đến các mô hình chỉ được một vai trò trỏ đến), chứ không phải mọi thứ mà nhà cung cấp phục vụ.
+[`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) là màn hình cài đặt dựng sẵn cho các ứng dụng React và Tauri.
+
+## Đổi endpoint bằng cấu hình {#switch-endpoints-with-the-config}
+
+Đây là cùng ứng dụng đó nhưng nằm sau một gateway.
+Chỉ có cấu hình là khác: tệp này thay cho tệp `ai-sdk-catalog.json` ở trên.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## Các bước tiếp theo {#next-steps}
+
+- Tìm hiểu đầy đủ về cấu hình, từ một nhà cung cấp cho đến một gateway có API của nhiều vendor, trong [hướng dẫn về tệp cấu hình](../configuration/).
+- Tra cứu bất kỳ trường nào trong [tham chiếu cấu hình](../reference/), được tạo từ chính JSON Schema của gói.

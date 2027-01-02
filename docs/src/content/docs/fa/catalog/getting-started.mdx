@@ -1,0 +1,133 @@
+---
+title: شروع کار
+description: بستهٔ ai-sdk-catalog را نصب کنید و از طریق یک نقش به اولین مدل خود برسید.
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+
+با `ai-sdk-catalog`، برنامه نمی‌داند مدل‌هایش کجا قرار دارند.
+برنامه می‌گوید با کدام vendorها می‌تواند ارتباط بگیرد و مدل‌ها را بر اساس **نقش** می‌خواهد (`"chat"`، `"fast"`).
+اینکه چه ارائه‌دهندگانی وجود دارند، gateway چگونه URLهایش را می‌چیند و هر نقش به کدام مدل اشاره می‌کند، داده‌هایی در یک فایل پیکربندی‌اند؛ بنابراین همان build با تغییر پیکربندی‌اش، نه کدش، به نقطهٔ پایانی دیگری می‌رسد.
+
+## نصب {#install}
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+```bash
+npm install ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="pnpm">
+```bash
+pnpm add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="yarn">
+```bash
+yarn add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+<TabItem label="bun">
+```bash
+bun add ai-sdk-catalog ai @ai-sdk/openai @ai-sdk/anthropic
+```
+</TabItem>
+</Tabs>
+
+بستهٔ `ai` یک peer dependency است.
+بسته‌های `@ai-sdk/*` همان vendorهایی هستند که برنامهٔ شما قرار است پشتیبانی کند؛ برای هرکدام یک بسته اضافه کنید.
+
+## نوشتن فایل پیکربندی {#write-a-config-file}
+
+کوچک‌ترین پیکربندی مفید یک ارائه‌دهنده و یک نقش دارد:
+
+```json title="ai-sdk-catalog.json"
+{
+  "$schema": "./node_modules/ai-sdk-catalog/schema.json",
+  "providers": {
+    "openai": {}
+  },
+  "roles": {
+    "chat": "openai:gpt-6-astra"
+  }
+}
+```
+
+ارائه‌دهنده یک محل است که مدل‌ها در آن در دسترس‌اند.
+عبارت `"openai": {}` یعنی نقطهٔ پایانی خود vendor، با کلید پیش‌فرض خود SDK آن vendor (`OPENAI_API_KEY`).
+هر نقش با نشانی یک مدل، یعنی `provider:model`، به آن اشاره می‌کند.
+خط `$schema` اختیاری است: با وجود آن، ویرایشگر شما فایل را اعتبارسنجی و تکمیل خودکار می‌کند.
+برای مرور کامل، [راهنمای فایل پیکربندی](../configuration/) و برای همهٔ فیلدها، [مرجع پیکربندی](../reference/) را ببینید.
+
+## استفاده {#use-it}
+
+پیکربندی و vendorهایی را که برنامهٔ شما دارد به آن بدهید.
+تابع `loadConfig` فایل `ai-sdk-catalog.json` پروژه را پیدا می‌کند و می‌خواند، و `createCatalog` آن را اعتبارسنجی می‌کند:
+
+```ts
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText } from "ai";
+import { createCatalog } from "ai-sdk-catalog";
+import { loadConfig } from "ai-sdk-catalog/node";
+
+const ai = createCatalog(await loadConfig(), {
+  vendors: { anthropic: createAnthropic, openai: createOpenAI },
+  requiredRoles: ["chat"],
+});
+
+const { text } = await generateText({
+  model: ai("chat"),
+  prompt: "Invent a new holiday and describe its traditions.",
+});
+```
+
+شیء `ai` یک ارائه‌دهندهٔ استاندارد AI SDK است.
+فراخوانی `ai("chat")` یک نقش می‌گیرد و `ai("openai:gpt-6-astra")` یک نشانی، و `ai.embeddingModel(...)` و `ai.imageModel(...)` هم به همین شکل کار می‌کنند.
+
+- گزینهٔ `vendors` فهرست چیزهایی است که برنامه می‌تواند با آن‌ها ارتباط بگیرد، با همان نامی که `vendor` در پیکربندی به کار می‌برد.
+  همهٔ vendorهایی را که برنامه قرار است پشتیبانی کند فهرست کنید: همین است که اجازه می‌دهد پیکربندی به‌تنهایی برنامه را به نقطهٔ پایانی دیگری ببرد.
+- گزینهٔ `requiredRoles` نقش‌هایی را نام می‌برد که برنامه به آن‌ها وابسته است؛ بنابراین پیکربندی‌ای که یکی از آن‌ها را ندارد، به‌جای اولین فراخوانی، هنگام شروع برنامه رد می‌شود.
+- ورودی نامعتبر یک خطای خوانا پرتاب می‌کند که همهٔ مشکلات را همراه با مسیرشان فهرست می‌کند.
+
+تا وقتی مدلی خواسته نشود، هیچ اتفاقی نمی‌افتد: هیچ کلیدی خوانده نمی‌شود و به هیچ vendorی دست زده نمی‌شود.
+بنابراین پیکربندی می‌تواند ارائه‌دهندگانی داشته باشد که این برنامه هرگز از آن‌ها استفاده نمی‌کند.
+
+خود `createCatalog` یک شیء ساده می‌گیرد و هرگز به سیستم فایل دست نمی‌زند؛ بنابراین در مرورگر، پیکربندی را از هر جایی که به دست آورده‌اید به آن می‌دهید.
+
+فراخوانی `ai.describe("chat")` آنچه را که پیکربندی دربارهٔ مدل پشت یک نقش می‌گوید برمی‌گرداند: نشانی، vendor، تنظیمات پیش‌فرض فراخوانی و قیمت آن.
+توابع `ai.providers()`، `ai.roles()` و `ai.configuredModels("openai")` آنچه را که پیکربندی نام می‌برد فهرست می‌کنند، برای یک صفحهٔ تنظیمات یا یک انتخاب‌گر مدل.
+برای استفاده از یک مدل لازم نیست نام آن در پیکربندی آمده باشد؛ بنابراین آخرین تابع آنچه را که پیکربندی می‌گوید می‌دهد (مدل‌هایی که زیر `models` فهرست شده‌اند و سپس مدل‌هایی که فقط یک نقش به آن‌ها اشاره می‌کند)، نه هر چیزی را که ارائه‌دهنده عرضه می‌کند.
+بستهٔ [`ai-sdk-catalog-settings`](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) یک صفحهٔ تنظیمات آماده برای برنامه‌های React و Tauri است.
+
+## تغییر نقطهٔ پایانی با پیکربندی {#switch-endpoints-with-the-config}
+
+این همان برنامه است، پشت یک gateway.
+فقط پیکربندی فرق می‌کند: این فایل جای `ai-sdk-catalog.json` بالا را می‌گیرد.
+
+```json title="ai-sdk-catalog.json"
+{
+  "providers": {
+    "acme": {
+      "baseURL": "https://gateway.example.com/v1",
+      "apiKey": "{env:ACME_API_KEY}",
+      "routes": {
+        "anthropic": { "path": "anthropic/{model}" },
+        "openai": { "path": "openai/{model}", "api": "chat" }
+      },
+      "models": {
+        "claude-sonnet-5-5": { "route": "anthropic" },
+        "gpt-6-astra": { "route": "openai" }
+      }
+    }
+  },
+  "roles": {
+    "chat": "acme:claude-sonnet-5-5"
+  }
+}
+```
+
+## گام‌های بعدی {#next-steps}
+
+- پیکربندی را به‌طور کامل، از یک ارائه‌دهنده تا یک gateway با APIهای چند vendor، در [راهنمای فایل پیکربندی](../configuration/) مرور کنید.
+- هر فیلدی را در [مرجع پیکربندی](../reference/) پیدا کنید که از JSON Schema خود بسته تولید شده است.

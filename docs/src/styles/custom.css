@@ -1,0 +1,8 @@
+/*
+ * Starlight gives the code in a page its own direction, but the table of
+ * contents has a heading's words alone. On a page written right to left,
+ * `providers.*` would be shown there with its marks on the other side.
+ */
+:is(starlight-toc, mobile-starlight-toc) a span {
+	unicode-bidi: plaintext;
+}

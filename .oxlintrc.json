@@ -87,6 +87,10 @@
       }
     },
     {
+      "files": ["docs/src/pages/**"],
+      "rules": { "import/exports-last": "off", "import/prefer-default-export": "off" }
+    },
+    {
       "files": ["docs/src/content.config.ts"],
       "rules": {
         "typescript/no-unsafe-assignment": "off",

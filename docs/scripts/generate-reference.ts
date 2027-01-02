@@ -1,12 +1,14 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-// Generates the ai-sdk-catalog configuration reference pages (English + 日本語)
+import { defaultLocale, locales } from "../src/locales.ts";
+
+// Generates the ai-sdk-catalog configuration reference page in every language
 // from packages/catalog/schema.json, so the docs never drift from the shipped
-// schema. Field descriptions live next to this script: descriptions.en.json is
-// the source of truth; descriptions.ja.json overrides the translated subset,
-// and any untranslated field falls back to English. The output pages are
-// gitignored and rebuilt by `pnpm dev` / `pnpm build` / `pnpm typecheck`.
+// schema. The words are in reference/<language>.json: en.json is the source of
+// truth, and whatever a translation leaves out falls back to English. The
+// output pages are gitignored and rebuilt by `pnpm dev` / `pnpm build` /
+// `pnpm typecheck`.
 
 interface SchemaNode {
 	$defs?: Record<string, SchemaNode>;
@@ -20,22 +22,28 @@ interface SchemaNode {
 	type?: string;
 }
 
-interface Locale {
-	allowedValues: string;
-	arrayOf: (inner: string) => string;
-	columns: [string, string, string, string];
-	descriptions: Record<string, string>[];
-	generatedNote: string;
-	intro: string;
-	jsonObject: string;
-	jsonValue: string;
-	mapOf: (inner: string) => string;
-	outFile: string;
-	pageDescription: string;
-	sameProperties: (path: string) => string;
-	seeBelow: (path: string) => string;
-	title: string;
-	topLevelHeading: string;
+/** What a page says, in one language. A `{name}` in a text is filled in when the page is written. */
+interface Words {
+	/** What each field of the schema is for, by its path. */
+	fields: Record<string, string>;
+	page: {
+		allowedValues: string;
+		arrayOf: string;
+		description: string;
+		fieldDescription: string;
+		generatedNote: string;
+		intro: string;
+		jsonObject: string;
+		jsonValue: string;
+		mapOf: string;
+		property: string;
+		required: string;
+		sameProperties: string;
+		seeBelow: string;
+		title: string;
+		topLevelHeading: string;
+		type: string;
+	};
 }
 
 const scriptsDir = import.meta.dirname;
@@ -49,9 +57,17 @@ async function readJson<T>(path: string): Promise<T> {
 	return JSON.parse(await readFile(path, "utf8")) as T;
 }
 
+function readWords(code: string): Promise<Words> {
+	return readJson<Words>(join(scriptsDir, "reference", `${code}.json`));
+}
+
+/** A text with its `{name}` filled in. */
+function fill(text: string, name: string, value: string): string {
+	return text.replaceAll(`{${name}}`, () => value);
+}
+
 const root = await readJson<SchemaNode>(join(repoRoot, "packages", "catalog", "schema.json"));
-const en = await readJson<Record<string, string>>(join(scriptsDir, "descriptions.en.json"));
-const ja = await readJson<Record<string, string>>(join(scriptsDir, "descriptions.ja.json"));
+const english = await readWords(defaultLocale);
 
 /** Follows a `$ref` into `$defs` (single level — the schema has no ref chains). */
 function resolve(node: SchemaNode): SchemaNode {
@@ -77,44 +93,44 @@ function objectValues(node: SchemaNode): SchemaNode | undefined {
 	return typeof values === "object" ? values : undefined;
 }
 
-function typeLabel(rawNode: SchemaNode, locale: Locale): string {
+function typeLabel(rawNode: SchemaNode, words: Words): string {
 	const node = resolve(rawNode);
 	if (isJsonValue(node)) {
-		return locale.jsonValue;
+		return words.page.jsonValue;
 	}
 	if (node.enum !== undefined) {
 		return "enum";
 	}
 	// A union that is not "any JSON value".
 	if (node.anyOf !== undefined) {
-		return node.anyOf.map((entry) => typeLabel(entry, locale)).join(" / ");
+		return node.anyOf.map((entry) => typeLabel(entry, words)).join(" / ");
 	}
 	if (node.type === "array") {
-		return node.items === undefined ? "array" : locale.arrayOf(typeLabel(node.items, locale));
+		return node.items === undefined
+			? "array"
+			: fill(words.page.arrayOf, "type", typeLabel(node.items, words));
 	}
 	if (node.type === "object" && node.properties === undefined) {
 		const values = objectValues(node);
 		if (values !== undefined) {
 			const resolved = resolve(values);
-			return isJsonValue(resolved) ? locale.jsonObject : locale.mapOf(typeLabel(values, locale));
+			return isJsonValue(resolved)
+				? words.page.jsonObject
+				: fill(words.page.mapOf, "type", typeLabel(values, words));
 		}
 	}
 	return node.type ?? "unknown";
 }
 
 /**
- * Field paths with no description in any locale map — fails the build at the
- * end. The root section ("") is exempt by design: the page intro covers it.
+ * Field paths that en.json does not describe — fails the build at the end.
+ * The root section ("") is exempt by design: the page intro covers it.
  */
 const missingDescriptions = new Set<string>();
 
-function described(path: string, locale: Locale): string | undefined {
-	return locale.descriptions.find((m) => m[path] !== undefined)?.[path];
-}
-
-function descriptionFor(path: string, locale: Locale): string {
+function descriptionFor(path: string, { fields }: Words): string {
 	// A route takes over its provider's fields, and so their descriptions.
-	const text = described(path, locale) ?? described(path.replace(".routes.*.", "."), locale);
+	const text = fields[path] ?? fields[path.replace(".routes.*.", ".")];
 	if (text === undefined && path !== "") {
 		missingDescriptions.add(path);
 	}
@@ -177,32 +193,35 @@ function childSection(path: string): string | undefined {
 // ---------------------------------------------------------------------------
 // Rendering.
 
-function renderRow(section: Section, entry: [string, SchemaNode], locale: Locale): string {
+function renderRow(section: Section, entry: [string, SchemaNode], words: Words): string {
 	const [key, child] = entry;
 	const childPath = section.path === "" ? key : `${section.path}.${key}`;
-	let description = descriptionFor(childPath, locale);
+	let description = descriptionFor(childPath, words);
 	const resolved = resolve(child);
 	if (resolved.enum !== undefined) {
 		const values = resolved.enum.map((value) => `\`${value}\``).join(", ");
-		description = `${description} ${locale.allowedValues} ${values}.`.trim();
+		description = `${description} ${fill(words.page.allowedValues, "values", values)}`.trim();
 	}
 	const target = childSection(childPath);
 	if (target !== undefined) {
-		description = `${description} ${locale.seeBelow(target)}`.trim();
+		description = `${description} ${fill(words.page.seeBelow, "path", target)}`.trim();
 	}
 	const required = section.node.required?.includes(key) === true ? "✓" : "";
 	const cells = [
 		`\`${key}\``,
-		`\`${typeLabel(child, locale)}\``,
+		`\`${typeLabel(child, words)}\``,
 		required,
 		description.replaceAll("|", String.raw`\|`), // escape table-cell pipes
 	];
 	return `| ${cells.join(" | ")} |`;
 }
 
-function renderSection(section: Section, locale: Locale, rendered: Map<string, string>): string[] {
-	const heading = section.path === "" ? `## ${locale.topLevelHeading}` : `## \`${section.path}\``;
-	const intro = descriptionFor(section.path, locale);
+function renderSection(section: Section, words: Words, rendered: Map<string, string>): string[] {
+	const heading =
+		section.path === ""
+			? `## ${words.page.topLevelHeading} {#top-level-fields}`
+			: `## \`${section.path}\``;
+	const intro = descriptionFor(section.path, words);
 	const lines = [heading, "", ...(intro === "" ? [] : [intro, ""])];
 
 	// Identically-shaped objects (a model's settings and its provider's) are
@@ -210,22 +229,29 @@ function renderSection(section: Section, locale: Locale, rendered: Map<string, s
 	const shape = JSON.stringify(section.node);
 	const original = rendered.get(shape);
 	if (original !== undefined) {
-		return [...lines, locale.sameProperties(original), ""];
+		return [...lines, fill(words.page.sameProperties, "path", original), ""];
 	}
 	rendered.set(shape, section.path);
 
 	const rows = Object.entries(section.node.properties ?? {}).map((entry) =>
-		renderRow(section, entry, locale),
+		renderRow(section, entry, words),
 	);
-	return [...lines, `| ${locale.columns.join(" | ")} |`, "| --- | --- | --- | --- |", ...rows, ""];
+	const { fieldDescription, property, required, type } = words.page;
+	return [
+		...lines,
+		`| ${property} | ${type} | ${required} | ${fieldDescription} |`,
+		"| --- | --- | --- | --- |",
+		...rows,
+		"",
+	];
 }
 
-function renderPage(locale: Locale): string {
+function renderPage(words: Words): string {
 	const rendered = new Map<string, string>();
 	const lines = [
 		"---",
-		`title: ${locale.title}`,
-		`description: ${locale.pageDescription}`,
+		`title: ${JSON.stringify(words.page.title)}`,
+		`description: ${JSON.stringify(words.page.description)}`,
 		// The source .mdx is gitignored, so Starlight's edit link would 404.
 		"editUrl: false",
 		"---",
@@ -233,73 +259,33 @@ function renderPage(locale: Locale): string {
 		"{/* GENERATED FILE - DO NOT EDIT. Run `pnpm --filter docs generate-reference`. */}",
 		"",
 		":::note",
-		locale.generatedNote,
+		fill(words.page.generatedNote, "schemaUrl", schemaUrl),
 		":::",
 		"",
-		locale.intro,
+		words.page.intro,
 		"",
-		...sections.flatMap((section) => renderSection(section, locale, rendered)),
+		...sections.flatMap((section) => renderSection(section, words, rendered)),
 	];
 	return `${lines.join("\n").trimEnd()}\n`;
 }
 
-const locales: Locale[] = [
-	{
-		allowedValues: "Allowed values:",
-		arrayOf: (inner) => `array of ${inner}`,
-		columns: ["Property", "Type", "Required", "Description"],
-		descriptions: [en],
-		generatedNote:
-			`This page is generated at build time from [\`schema.json\`](${schemaUrl}), ` +
-			"the JSON Schema shipped with the `ai-sdk-catalog` package, so it always matches the released schema.",
-		intro:
-			"Every field of the `ai-sdk-catalog` configuration file. " +
-			"Paths use `*` for a name of your choice, such as a provider's.",
-		jsonObject: "JSON object",
-		jsonValue: "JSON value",
-		mapOf: (inner) => `map of ${inner}`,
-		outFile: join(contentDir, "catalog", "reference.mdx"),
-		pageDescription:
-			"Every field of the ai-sdk-catalog configuration file, generated from schema.json.",
-		sameProperties: (path) => `Same properties as \`${path}\` above.`,
-		seeBelow: (path) => `See \`${path}\` below.`,
-		title: "Configuration reference",
-		topLevelHeading: "Top-level fields",
-	},
-	{
-		allowedValues: "指定できる値:",
-		arrayOf: (inner) => `${inner} の配列`,
-		columns: ["プロパティ", "型", "必須", "説明"],
-		descriptions: [ja, en],
-		generatedNote:
-			`このページは、\`ai-sdk-catalog\` パッケージに同梱される JSON Schema([\`schema.json\`](${schemaUrl}))` +
-			"からビルド時に生成されるため、常にリリース済みスキーマと一致します。",
-		intro:
-			"`ai-sdk-catalog` 設定ファイルの全フィールドの一覧です。" +
-			"パス表記では、provider の名前のように自由に付ける名前を `*` で表します。",
-		jsonObject: "JSON オブジェクト",
-		jsonValue: "JSON 値",
-		mapOf: (inner) => `${inner} のマップ`,
-		outFile: join(contentDir, "ja", "catalog", "reference.mdx"),
-		pageDescription: "schema.json から生成された ai-sdk-catalog 設定ファイルの全フィールド。",
-		sameProperties: (path) => `プロパティは上記の \`${path}\` と同じです。`,
-		seeBelow: (path) => `詳細は後述の \`${path}\` を参照。`,
-		title: "設定リファレンス",
-		topLevelHeading: "トップレベルのフィールド",
-	},
-];
-
 await Promise.all(
-	locales.map(async (locale) => {
-		await mkdir(dirname(locale.outFile), { recursive: true });
-		await writeFile(locale.outFile, renderPage(locale));
-		console.log(`wrote ${locale.outFile}`);
+	Object.keys(locales).map(async (code) => {
+		const own = await readWords(code);
+		const words: Words = {
+			fields: { ...english.fields, ...own.fields },
+			page: { ...english.page, ...own.page },
+		};
+		const file = join(contentDir, code, "catalog", "reference.mdx");
+		await mkdir(dirname(file), { recursive: true });
+		await writeFile(file, renderPage(words));
+		console.log(`wrote ${file}`);
 	}),
 );
 
 // Fail loudly so a new schema field cannot land undocumented.
 if (missingDescriptions.size > 0) {
 	throw new Error(
-		`descriptions.en.json is missing entries for: ${[...missingDescriptions].toSorted().join(", ")}`,
+		`reference/en.json is missing entries for: ${[...missingDescriptions].toSorted().join(", ")}`,
 	);
 }

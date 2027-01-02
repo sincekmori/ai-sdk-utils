@@ -1,0 +1,35 @@
+---
+title: ai-sdk-utils
+description: ספריות נלוות ל-Vercel AI SDK.
+template: splash
+hero:
+  tagline: ספריות נלוות ל-Vercel AI SDK.
+  actions:
+    - text: תחילת העבודה עם ai-sdk-catalog
+      link: catalog/getting-started/
+      icon: left-arrow
+    - text: צפייה ב-GitHub
+      link: https://github.com/sincekmori/ai-sdk-utils
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## חבילות {#packages}
+
+<CardGrid>
+  <Card title="ai-sdk-catalog" icon="setting">
+    תארו ספקי AI SDK, מבני URL של gateways ותפקידים בקובץ תצורה אחד, וקבלו בחזרה ספק סטנדרטי, כך שהאפליקציה מגיעה לנקודת קצה אחרת בשינוי התצורה שלה ולא בשינוי הקוד.
+    [התחילו כאן](catalog/getting-started/) או עברו אל [רפרנס התצורה](catalog/reference/).
+  </Card>
+  <Card title="ai-sdk-catalog-settings" icon="laptop">
+    מסך ההגדרות לאפליקציות שמשתמשות ב-`ai-sdk-catalog`: המשתמש מוסיף ספק ובוחר מודל לכל דבר שהאפליקציה עושה.
+    זהו רכיב React, עם תוסף Tauri לקובץ התצורה ולמפתחות.
+    ראו את ה-[README](https://github.com/sincekmori/ai-sdk-utils/tree/main/packages/catalog-settings#readme) שלו.
+  </Card>
+  <Card title="עוד בהמשך" icon="rocket">
+    התיעוד של שאר החבילות ב-monorepo יתווסף כאן עם הזמן.
+    עד אז, ראו את קובצי ה-README שלהן ב-[GitHub](https://github.com/sincekmori/ai-sdk-utils).
+  </Card>
+</CardGrid>
